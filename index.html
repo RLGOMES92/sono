@@ -411,17 +411,19 @@
 
     <!-- ===================== RELATÓRIO ===================== -->
     <section class="screen" id="screen-relatorio">
-      <div class="sec-title" style="margin-top:14px;"><h3>Relatório Clínico (7 dias)</h3></div>
+      <div class="sec-title" style="margin-top:14px;"><h3>Relatório Clínico (últimos 7 dias)</h3></div>
       <div class="report-card">
-        <div class="bar-row"><div class="bar-label">Sono</div><div class="bar-track"><div class="bar-fill" style="width:78%; background:var(--lavanda);"></div></div><div class="bar-val">13h</div></div>
-        <div class="bar-row"><div class="bar-label">Mamadas</div><div class="bar-track"><div class="bar-fill" style="width:60%; background:var(--pessego);"></div></div><div class="bar-val">7x</div></div>
-        <div class="bar-row"><div class="bar-label">Fraldas</div><div class="bar-track"><div class="bar-fill" style="width:85%; background:var(--sage);"></div></div><div class="bar-val">9x</div></div>
-        <p style="font-size:12px; color:var(--muted); line-height:1.5; margin-top:10px;">
-          <b style="font-family:'Fredoka'; color:var(--ink); font-size:12.5px;">Análise automática:</b><br>
-          Noites com 3+ mamadas noturnas correlacionam com sonecas diurnas 18% mais curtas nesta semana.
+        <div class="bar-row"><div class="bar-label">Sono</div><div class="bar-track"><div class="bar-fill" id="relSonoBar" style="width:0%; background:var(--lavanda);"></div></div><div class="bar-val" id="relSonoVal">—</div></div>
+        <div class="bar-row"><div class="bar-label">Mamadas</div><div class="bar-track"><div class="bar-fill" id="relMamaBar" style="width:0%; background:var(--pessego);"></div></div><div class="bar-val" id="relMamaVal">—</div></div>
+        <div class="bar-row"><div class="bar-label">Fraldas</div><div class="bar-track"><div class="bar-fill" id="relFraldaBar" style="width:0%; background:var(--sage);"></div></div><div class="bar-val" id="relFraldaVal">—</div></div>
+        <p style="font-size:12px; color:var(--muted); line-height:1.5; margin-top:10px;" id="relAnalise">
+          Ainda não há dados suficientes nos últimos 7 dias para gerar uma análise.
         </p>
         <button class="pdf-btn" id="pdfBtn">📄 Exportar PDF para o pediatra</button>
       </div>
+
+      <div class="sec-title"><h3>Resumo por dia</h3></div>
+      <div class="report-card" id="relResumoDias" style="padding:8px 16px;"></div>
     </section>
   </main>
 
@@ -800,24 +802,113 @@ function tickAnel(){
 tickAnel(); // primeira renderização instantânea, sem esperar 1s
 setInterval(tickAnel, 1000);
 
-// ---------- QUICK LOG ----------
-const feed = [];
-function pushFeed(icon, bg, title, sub){
-  feed.unshift({icon,bg,title,sub,time:new Date()});
+// ---------- QUICK LOG (histórico persistente, com data e hora reais) ----------
+function carregarFeed(){
+  try{
+    const salvo = localStorage.getItem('sonobebe_feed');
+    return salvo ? JSON.parse(salvo) : [];
+  }catch(e){ return []; }
+}
+function salvarFeed(){
+  try{
+    if(feed.length > 300) feed.length = 300; // limite razoável de histórico guardado
+    localStorage.setItem('sonobebe_feed', JSON.stringify(feed));
+  }catch(e){}
+}
+
+let feed = carregarFeed();
+
+function pushFeed(icon, bg, title, sub, meta={}){
+  feed.unshift({ icon, bg, title, sub, horario: new Date().toISOString(), meta });
+  salvarFeed();
   renderFeed();
+  atualizarRelatorio();
 }
 function renderFeed(){
   const list = document.getElementById('feedList');
-  list.innerHTML = feed.slice(0,6).map(f=>`
-    <div class="feed-item">
+  list.innerHTML = feed.slice(0,6).map(f=>{
+    const d = new Date(f.horario);
+    return `<div class="feed-item">
       <div class="fi" style="background:${f.bg}">${f.icon}</div>
       <div class="ft"><b>${f.title}</b><span>${f.sub}</span></div>
-      <div class="fw">${f.time.getHours().toString().padStart(2,'0')}:${f.time.getMinutes().toString().padStart(2,'0')}</div>
-    </div>`).join('');
+      <div class="fw">${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}</div>
+    </div>`;
+  }).join('');
 }
-pushFeed('🍼','var(--pessego)','Amamentação','Peito esquerdo · 14 min');
-pushFeed('🧷','var(--sage)','Troca de fralda','Xixi');
-pushFeed('😴','var(--lavanda)','Soneca finalizada','Duração: 48 min');
+
+// só popula com exemplos ilustrativos na primeiríssima vez que o app abre
+// (marcados como "seed" pra não entrarem nas contas do relatório)
+if(feed.length === 0){
+  pushFeed('🍼','var(--pessego)','Amamentação','Peito esquerdo · 14 min', {seed:true});
+  pushFeed('🧷','var(--sage)','Troca de fralda','Xixi', {seed:true});
+  pushFeed('😴','var(--lavanda)','Soneca finalizada','Duração: 48 min', {seed:true});
+}
+renderFeed();
+
+// ---------- RELATÓRIO: calculado em cima do histórico real dos últimos 7 dias ----------
+function atualizarRelatorio(){
+  const seteDiasAtras = Date.now() - 7*24*60*60*1000;
+  const eventosPeriodo = feed.filter(f => !f.meta?.seed && new Date(f.horario).getTime() >= seteDiasAtras);
+
+  const diasComDado = new Set(eventosPeriodo.map(f => f.horario.slice(0,10))).size || 1;
+
+  const totalSonoMin = eventosPeriodo.filter(f=>f.meta?.tipo==='sono').reduce((s,f)=> s + (f.meta.minutos||0), 0);
+  const totalMamadas = eventosPeriodo.filter(f=>f.meta?.tipo==='mamada').length;
+  const totalMl = eventosPeriodo.filter(f=>f.meta?.tipo==='mamada').reduce((s,f)=> s + (f.meta.ml||0), 0);
+  const totalFraldas = eventosPeriodo.filter(f=>f.meta?.tipo==='fralda').length;
+  const totalXixi = eventosPeriodo.filter(f=>f.meta?.tipo==='fralda' && (f.meta.tipoFralda==='Xixi' || f.meta.tipoFralda==='Xixi e Cocô')).length;
+  const totalCoco = eventosPeriodo.filter(f=>f.meta?.tipo==='fralda' && (f.meta.tipoFralda==='Cocô' || f.meta.tipoFralda==='Xixi e Cocô')).length;
+
+  const totalSonoH = (totalSonoMin/60);
+  document.getElementById('relSonoVal').textContent = totalSonoH.toFixed(1)+'h';
+  document.getElementById('relSonoBar').style.width = Math.min(100, (totalSonoH/100)*100)+'%';
+
+  document.getElementById('relMamaVal').textContent = totalMamadas+'x';
+  document.getElementById('relMamaBar').style.width = Math.min(100, (totalMamadas/60)*100)+'%';
+
+  document.getElementById('relFraldaVal').textContent = totalFraldas+'x';
+  document.getElementById('relFraldaBar').style.width = Math.min(100, (totalFraldas/60)*100)+'%';
+
+  const analiseEl = document.getElementById('relAnalise');
+  if(eventosPeriodo.length === 0){
+    analiseEl.innerHTML = 'Ainda não há registros nos últimos 7 dias. Use os botões da tela "Hoje" pra começar a acompanhar — o relatório se atualiza sozinho.';
+  } else {
+    const sonoPorDia = (totalSonoH/diasComDado).toFixed(1);
+    const mamadasPorDia = (totalMamadas/diasComDado).toFixed(1);
+    const fraldasPorDia = (totalFraldas/diasComDado).toFixed(1);
+    analiseEl.innerHTML = `<b style="font-family:'Fredoka'; color:var(--ink); font-size:12.5px;">Baseado em ${diasComDado} dia(s) de registros reais:</b><br>
+      Média de <b>${sonoPorDia}h</b> de sono por dia, <b>${mamadasPorDia}</b> mamadas/dia (~${totalMl>0? Math.round(totalMl/Math.max(1,totalMamadas)) : 0}ml em média por mamada), e <b>${fraldasPorDia}</b> trocas de fralda/dia (${totalXixi} xixi · ${totalCoco} cocô no total).`;
+  }
+
+  // resumo dia a dia
+  const porDia = {};
+  eventosPeriodo.forEach(f=>{
+    const dia = f.horario.slice(0,10);
+    if(!porDia[dia]) porDia[dia] = { sonoMin:0, mamadas:0, fraldas:0 };
+    if(f.meta.tipo==='sono') porDia[dia].sonoMin += (f.meta.minutos||0);
+    if(f.meta.tipo==='mamada') porDia[dia].mamadas += 1;
+    if(f.meta.tipo==='fralda') porDia[dia].fraldas += 1;
+  });
+  const dias = Object.keys(porDia).sort().reverse();
+  const resumoEl = document.getElementById('relResumoDias');
+  if(dias.length === 0){
+    resumoEl.innerHTML = '<p style="font-size:12.5px; color:var(--muted); margin:12px 0;">Sem dias registrados ainda.</p>';
+  } else {
+    resumoEl.innerHTML = dias.map(dia=>{
+      const d = porDia[dia];
+      const dataFmt = new Date(dia+'T00:00:00').toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit'});
+      const h = Math.floor(d.sonoMin/60), m = d.sonoMin%60;
+      return `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--bg);">
+        <div style="font-size:12.5px; font-weight:600; text-transform:capitalize;">${dataFmt}</div>
+        <div style="font-size:11.5px; color:var(--muted); display:flex; gap:10px;">
+          <span>😴 ${h}h${m>0?m+'m':''}</span><span>🍼 ${d.mamadas}x</span><span>🧷 ${d.fraldas}x</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+atualizarRelatorio();
+
 
 // ---------- SONECA: reflete o estado salvo assim que a página carrega ----------
 function refletirBotaoSoneca(){
@@ -834,7 +925,7 @@ document.getElementById('btnSoneca').addEventListener('click', function(){
     estado.sonecaInicio = Date.now();
   } else {
     const min = Math.max(1, Math.round((Date.now()-estado.sonecaInicio)/60000));
-    pushFeed('😴','var(--lavanda)','Soneca finalizada', 'Duração: '+min+' min');
+    pushFeed('😴','var(--lavanda)','Soneca finalizada', 'Duração: '+min+' min', {tipo:'sono', minutos:min});
     estado.wwUltimoDespertar = Date.now();
     estado.sonecaInicio = null;
   }
@@ -900,7 +991,7 @@ function finalizarMamada(){
 
   const min = Math.max(1, Math.round(decorrido/60));
   const ml = estimarMl(decorrido);
-  pushFeed('🍼','var(--pessego)','Amamentação', `${estado.mamadaLado} · ${min} min · ~${ml}ml (estimativa)`);
+  pushFeed('🍼','var(--pessego)','Amamentação', `${estado.mamadaLado} · ${min} min · ~${ml}ml (estimativa)`, {tipo:'mamada', minutos:min, ml:ml});
 }
 document.getElementById('btnMama').addEventListener('click', ()=>{
   estado.mamadaAtiva ? finalizarMamada() : iniciarMamada();
@@ -918,7 +1009,7 @@ document.querySelectorAll('.tipo-fralda-btn').forEach(btn=>{
     salvarEstado();
     document.getElementById('contXixi').textContent = estado.fraldaXixi;
     document.getElementById('contCoco').textContent = estado.fraldaCoco;
-    pushFeed('🧷','var(--sage)','Troca de fralda', tipo);
+    pushFeed('🧷','var(--sage)','Troca de fralda', tipo, {tipo:'fralda', tipoFralda:tipo});
     fraldaModal.style.display = 'none';
   });
 });
@@ -940,7 +1031,7 @@ document.getElementById('saveRemedio').addEventListener('click', ()=>{
   const horas = parseInt(document.getElementById('inputRemedioLembrete').value, 10);
   if(!nome){ alert('Digite o nome do remédio.'); return; }
 
-  pushFeed('💊','var(--rosa)', nome, dose ? `Dose: ${dose}` : 'Dose registrada');
+  pushFeed('💊','var(--rosa)', nome, dose ? `Dose: ${dose}` : 'Dose registrada', {tipo:'remedio', nome, dose});
 
   if(horas > 0){
     const alvo = Date.now() + horas*60*60*1000;
