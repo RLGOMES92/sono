@@ -3,7 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>SonoBebê — Protótipo</title>
+<title>Registro de Sono</title>
+
+<!-- ===== PWA: manifest e cor do tema ===== -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1e293b">
+
+<!-- ===== PWA: ícones (Android / Chrome / favicon) ===== -->
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
+
+<!-- ===== PWA: suporte iOS/Safari (adicionar à tela de início) ===== -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sono">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -33,7 +48,7 @@
   /* HEADER */
   header{ padding:22px 20px 8px; display:flex; align-items:center; justify-content:space-between; }
   .baby-id{ display:flex; align-items:center; gap:10px; }
-  .avatar{ width:44px;height:44px;border-radius:50%; background:linear-gradient(135deg,var(--lavanda),var(--rosa)); display:flex;align-items:center;justify-content:center;font-size:20px; }
+  .avatar{ width:44px;height:44px;border-radius:50%; background:linear-gradient(135deg,var(--lavanda),var(--rosa)); display:flex;align-items:center;justify-content:center;font-size:20px; background-size:cover; background-position:center; flex-shrink:0; }
   .baby-id .meta{ line-height:1.15; }
   .baby-id .meta b{ font-family:'Fredoka'; font-size:17px; }
   .baby-id .meta span{ font-size:12.5px; color:var(--muted); }
@@ -124,27 +139,92 @@
 
   /* BOTTOM NAV */
   nav.bottom{ position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:430px; background:var(--card); box-shadow:0 -6px 20px -8px rgba(90,70,130,0.2); display:flex; padding:10px 6px calc(10px + env(safe-area-inset-bottom)); z-index:40; border-radius:24px 24px 0 0;}
-  nav.bottom button{ flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; color:var(--muted); font-size:10.5px; font-family:'Inter'; padding:4px 0;}
-  nav.bottom button .ni{ font-size:19px; }
+  nav.bottom button{ flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; color:var(--muted); font-size:9.5px; font-family:'Inter'; padding:4px 0;}
+  nav.bottom button .ni{ font-size:17px; }
   nav.bottom button.active{ color:var(--ink); font-weight:700;}
 
   .overtired-banner{ background:linear-gradient(135deg,var(--rosa),var(--pessego)); border-radius:18px; padding:14px 16px; margin-bottom:16px; display:none; align-items:center; gap:12px;}
   .overtired-banner.show{ display:flex; }
   .overtired-banner span{ font-size:12.5px; line-height:1.4; }
   .overtired-banner b{ display:block; font-family:'Fredoka'; font-size:14px; margin-bottom:2px;}
+
+  /* ===== FUNDO SURREAL: aurora onírica + estrelas cintilantes ===== */
+  .aurora-bg{ position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+  .aurora-blob{ position:absolute; border-radius:50%; filter:blur(60px); opacity:.55; mix-blend-mode:multiply; animation: drift 22s ease-in-out infinite; }
+  html[data-mode="night"] .aurora-blob{ mix-blend-mode:screen; opacity:.35; }
+  .blob1{ width:340px; height:340px; background:var(--lavanda); top:-80px; left:-60px; animation-duration:26s; }
+  .blob2{ width:300px; height:300px; background:var(--pessego); bottom:60px; right:-90px; animation-duration:19s; animation-delay:-6s; }
+  .blob3{ width:260px; height:260px; background:var(--sage); top:40%; left:40%; animation-duration:31s; animation-delay:-13s; }
+  .blob4{ width:220px; height:220px; background:var(--rosa); bottom:-60px; left:20%; animation-duration:24s; animation-delay:-3s; }
+  @keyframes drift{
+    0%,100%{ transform: translate(0,0) scale(1); }
+    25%{ transform: translate(30px,-40px) scale(1.08); }
+    50%{ transform: translate(-20px,25px) scale(.94); }
+    75%{ transform: translate(25px,30px) scale(1.05); }
+  }
+  .star{ position:absolute; border-radius:50%; background:#fff; opacity:0; animation: twinkle linear infinite; }
+  html:not([data-mode="night"]) .star{ background:var(--lavanda); }
+  @keyframes twinkle{
+    0%,100%{ opacity:0; transform:scale(.4); }
+    50%{ opacity:.85; transform:scale(1); }
+  }
+  .app{ position:relative; z-index:1; }
+  header, main, nav.bottom{ position:relative; z-index:2; }
+  .ring-card, .quick-btn, .feed-item, .leap-card, .sound-btn, .player-bar, .report-card{ backdrop-filter: blur(2px); }
+
+  /* micro-brilho no anel quando entra na janela ideal — reforça o clima sonhador */
+  .ring-card{ position:relative; overflow:hidden; }
+  .ring-card::after{
+    content:''; position:absolute; inset:-40%; background: conic-gradient(from 0deg, transparent, rgba(201,190,234,.25), transparent 30%);
+    animation: sweep 6s linear infinite; pointer-events:none;
+  }
+  @keyframes sweep{ to{ transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+<div class="aurora-bg" id="auroraBg">
+  <div class="aurora-blob blob1"></div>
+  <div class="aurora-blob blob2"></div>
+  <div class="aurora-blob blob3"></div>
+  <div class="aurora-blob blob4"></div>
+</div>
 <div class="night-badge">🌙 Modo Madrugada — filtro de luz vermelha ativo</div>
 <div class="app">
 
   <header>
-    <div class="baby-id">
-      <div class="avatar">👶</div>
-      <div class="meta"><b>Alice</b><span>4 meses e 2 semanas</span></div>
+    <div class="baby-id" id="babyIdBtn" title="Toque para editar nome e data de nascimento">
+      <div class="avatar" id="headerAvatar">👶</div>
+      <div class="meta"><b id="babyName">Alice</b><span id="babyAge">4 meses e 2 semanas</span></div>
     </div>
-    <button class="icon-btn" id="nightToggle" title="Modo Madrugada">🌙</button>
+    <div style="display:flex; gap:8px;">
+      <button class="icon-btn" id="bellToggle" title="Ativar notificações">🔔</button>
+      <button class="icon-btn" id="nightToggle" title="Modo Madrugada">🌙</button>
+    </div>
   </header>
+
+
+  <!-- MODAL: editar nome + data de nascimento + foto -->
+  <div id="editModal" style="display:none; position:fixed; inset:0; background:rgba(58,51,82,.45); z-index:60; align-items:flex-end; justify-content:center;">
+    <div style="background:var(--card); width:100%; max-width:430px; border-radius:24px 24px 0 0; padding:22px 20px calc(22px + env(safe-area-inset-bottom));">
+      <h3 style="margin-bottom:14px;">Editar perfil do bebê</h3>
+
+      <div style="display:flex; flex-direction:column; align-items:center; margin-bottom:16px;">
+        <div id="photoPreview" style="width:88px; height:88px; border-radius:50%; background:linear-gradient(135deg,var(--lavanda),var(--rosa)); display:flex; align-items:center; justify-content:center; font-size:36px; background-size:cover; background-position:center; margin-bottom:10px; box-shadow:var(--shadow);">👶</div>
+        <input type="file" id="inputFoto" accept="image/*" style="display:none;">
+        <div style="display:flex; gap:10px;">
+          <button id="btnEscolherFoto" type="button" style="background:var(--bg); border:none; padding:9px 16px; border-radius:14px; font-size:12.5px; font-weight:600; color:var(--ink); cursor:pointer;">📷 Escolher foto</button>
+          <button id="btnRemoverFoto" type="button" style="background:none; border:none; padding:9px 10px; font-size:12.5px; color:var(--muted); cursor:pointer;">Remover</button>
+        </div>
+      </div>
+
+      <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Nome</label>
+      <input id="inputNome" type="text" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:14px; background:var(--bg); color:var(--ink);">
+      <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Data de nascimento</label>
+      <input id="inputNascimento" type="date" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:18px; background:var(--bg); color:var(--ink);">
+      <button id="saveProfile" style="width:100%; background:linear-gradient(135deg,var(--lavanda),var(--rosa)); border:none; padding:14px; border-radius:16px; font-family:'Fredoka'; font-weight:600; font-size:14.5px; color:var(--ink); cursor:pointer;">Salvar</button>
+      <button id="cancelProfile" style="width:100%; background:none; border:none; padding:12px; font-size:13px; color:var(--muted); cursor:pointer;">Cancelar</button>
+    </div>
+  </div>
 
   <main>
     <!-- ===================== DASHBOARD ===================== -->
@@ -152,6 +232,12 @@
       <div class="overtired-banner" id="overtiredBanner">
         <span>⚠️<br></span>
         <span><b>Hora de dormir!</b>Alice está próxima da sobre-estimulação. Comece a rotina de soneca agora.</span>
+      </div>
+
+      <div class="overtired-banner" id="medBanner" style="background:linear-gradient(135deg,#EFA8B8,#F7C6A3);">
+        <span>💊<br></span>
+        <span style="flex:1;"><b id="medBannerTitulo">Hora do remédio!</b><span id="medBannerTexto"></span></span>
+        <button id="medBannerOk" style="background:rgba(255,255,255,.55); border:none; border-radius:12px; padding:8px 12px; font-size:12px; font-weight:700; color:var(--ink); cursor:pointer; flex-shrink:0;">Dado ✓</button>
       </div>
 
       <div class="ring-card">
@@ -165,8 +251,8 @@
               transform="rotate(-90 110 110)" style="transition: stroke-dashoffset 1s linear, stroke 1s;"/>
           </svg>
           <div class="ring-center">
-            <div class="time" id="wwTime">01:12:40</div>
-            <div class="label">até a próxima soneca ideal</div>
+            <div class="time" id="wwTime">00:00:00</div>
+            <div class="label" id="wwLabel">até a próxima soneca ideal</div>
           </div>
         </div>
         <div class="ring-status status-fresh" id="wwStatus">Disposta 🙂</div>
@@ -177,19 +263,102 @@
           <div class="qi">😴</div><b id="sonecaLabel">Iniciar soneca</b><span id="sonecaSub">Toque para começar</span>
         </button>
         <button class="quick-btn b-mama" id="btnMama">
-          <div class="qi">🍼</div><b>Amamentação</b><span>Registrar mamada</span>
+          <div class="qi">🍼</div><b id="mamaLabel">Iniciar mamada</b><span id="mamaSub">Toque para começar</span>
         </button>
         <button class="quick-btn b-fralda" id="btnFralda">
-          <div class="qi">🧷</div><b>Troca de fralda</b><span>1 toque</span>
+          <div class="qi">🧷</div><b>Troca de fralda</b><span>Xixi, cocô ou ambos</span>
         </button>
-        <button class="quick-btn b-remedio" id="btnRemedio">
-          <div class="qi">💊</div><b>Medicação</b><span>Registrar dose</span>
+        <button class="quick-btn b-remedio" id="btnRemedio" style="position:relative;">
+          <div class="qi">💊</div><b>Medicação</b><span id="remedioSub">Nome, dose e lembrete</span>
         </button>
+      </div>
+
+      <div class="report-card" style="padding:14px 16px; display:flex; justify-content:space-around; margin-bottom:14px;">
+        <div style="text-align:center;"><div style="font-family:'Fredoka'; font-size:20px;" id="contXixi">0</div><div style="font-size:11px; color:var(--muted);">💧 xixi hoje</div></div>
+        <div style="text-align:center;"><div style="font-family:'Fredoka'; font-size:20px;" id="contCoco">0</div><div style="font-size:11px; color:var(--muted);">💩 cocô hoje</div></div>
+      </div>
+
+      <!-- BARRA FLUTUANTE: mamada em andamento -->
+      <div class="player-bar" id="feedingBar" style="margin-bottom:18px;">
+        <div class="player-row">
+          <div class="pi">🍼</div>
+          <div><b>Mamando há</b><span id="feedingTime">00:00</span></div>
+          <button class="stop-btn" id="stopFeeding" title="Finalizar mamada">⏹</button>
+        </div>
+        <div class="timer-row">
+          <button class="timer-chip lado-chip active" data-lado="Ambos">Ambos</button>
+          <button class="timer-chip lado-chip" data-lado="Esquerdo">Esquerdo</button>
+          <button class="timer-chip lado-chip" data-lado="Direito">Direito</button>
+        </div>
       </div>
 
       <div class="sec-title"><h3>Últimos eventos</h3><a href="#" onclick="return false;">ver tudo</a></div>
       <div id="feedList"></div>
     </section>
+
+    <!-- ===================== PESO ===================== -->
+    <section class="screen" id="screen-peso">
+      <div class="sec-title" style="margin-top:14px;"><h3>Peso e Crescimento</h3></div>
+
+      <div class="report-card" style="text-align:center;">
+        <div style="font-size:12px; color:var(--muted);">Peso atual</div>
+        <div style="font-family:'Fredoka'; font-size:38px; font-weight:600; margin:2px 0;" id="pesoAtual">—</div>
+        <div class="ring-status status-fresh" id="pesoGanho" style="display:inline-block;">—</div>
+      </div>
+
+      <button class="pdf-btn" id="btnNovoPeso" style="margin-top:14px;">⚖️ Registrar novo peso</button>
+
+      <div class="sec-title"><h3>Histórico</h3></div>
+      <div class="report-card" id="pesoHistorico"></div>
+    </section>
+
+    <!-- MODAL: novo registro de peso -->
+    <div id="pesoModal" style="display:none; position:fixed; inset:0; background:rgba(58,51,82,.45); z-index:60; align-items:flex-end; justify-content:center;">
+      <div style="background:var(--card); width:100%; max-width:430px; border-radius:24px 24px 0 0; padding:22px 20px calc(22px + env(safe-area-inset-bottom));">
+        <h3 style="margin-bottom:14px;">Registrar peso</h3>
+        <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Data</label>
+        <input id="inputPesoData" type="date" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:14px; background:var(--bg); color:var(--ink);">
+        <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Peso (kg)</label>
+        <input id="inputPesoKg" type="number" step="0.01" min="0" placeholder="ex: 5.40" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:18px; background:var(--bg); color:var(--ink);">
+        <button id="savePeso" style="width:100%; background:linear-gradient(135deg,var(--lavanda),var(--rosa)); border:none; padding:14px; border-radius:16px; font-family:'Fredoka'; font-weight:600; font-size:14.5px; color:var(--ink); cursor:pointer;">Salvar</button>
+        <button id="cancelPeso" style="width:100%; background:none; border:none; padding:12px; font-size:13px; color:var(--muted); cursor:pointer;">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- MODAL: troca de fralda -->
+    <div id="fraldaModal" style="display:none; position:fixed; inset:0; background:rgba(58,51,82,.45); z-index:60; align-items:flex-end; justify-content:center;">
+      <div style="background:var(--card); width:100%; max-width:430px; border-radius:24px 24px 0 0; padding:22px 20px calc(22px + env(safe-area-inset-bottom));">
+        <h3 style="margin-bottom:14px;">Troca de fralda</h3>
+        <div class="sound-grid" style="margin-top:0; margin-bottom:6px;">
+          <div class="sound-btn tipo-fralda-btn" data-tipo="Xixi"><div class="si">💧</div><b>Xixi</b></div>
+          <div class="sound-btn tipo-fralda-btn" data-tipo="Cocô"><div class="si">💩</div><b>Cocô</b></div>
+          <div class="sound-btn tipo-fralda-btn" data-tipo="Xixi e Cocô"><div class="si">💧💩</div><b>Xixi e Cocô</b></div>
+          <div class="sound-btn tipo-fralda-btn" data-tipo="Seca"><div class="si">🌤️</div><b>Fralda seca</b></div>
+        </div>
+        <p style="font-size:11.5px; color:var(--muted); text-align:center; margin:10px 0 0;">Toque em uma opção para registrar na hora.</p>
+      </div>
+    </div>
+
+    <!-- MODAL: medicação -->
+    <div id="remedioModal" style="display:none; position:fixed; inset:0; background:rgba(58,51,82,.45); z-index:60; align-items:flex-end; justify-content:center;">
+      <div style="background:var(--card); width:100%; max-width:430px; border-radius:24px 24px 0 0; padding:22px 20px calc(22px + env(safe-area-inset-bottom));">
+        <h3 style="margin-bottom:14px;">Registrar medicação</h3>
+        <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Nome do remédio</label>
+        <input id="inputRemedioNome" type="text" placeholder="ex: Paracetamol" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:14px; background:var(--bg); color:var(--ink);">
+        <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Dose</label>
+        <input id="inputRemedioDose" type="text" placeholder="ex: 1,5 ml" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:14px; background:var(--bg); color:var(--ink);">
+        <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Lembrar da próxima dose em</label>
+        <select id="inputRemedioLembrete" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:18px; background:var(--bg); color:var(--ink);">
+          <option value="0">Não lembrar</option>
+          <option value="4">Em 4 horas</option>
+          <option value="6">Em 6 horas</option>
+          <option value="8">Em 8 horas</option>
+          <option value="12">Em 12 horas</option>
+        </select>
+        <button id="saveRemedio" style="width:100%; background:linear-gradient(135deg,var(--lavanda),var(--rosa)); border:none; padding:14px; border-radius:16px; font-family:'Fredoka'; font-weight:600; font-size:14.5px; color:var(--ink); cursor:pointer;">Salvar</button>
+        <button id="cancelRemedio" style="width:100%; background:none; border:none; padding:12px; font-size:13px; color:var(--muted); cursor:pointer;">Cancelar</button>
+      </div>
+    </div>
 
     <!-- ===================== SALTOS ===================== -->
     <section class="screen" id="screen-saltos">
@@ -259,12 +428,151 @@
   <nav class="bottom">
     <button class="active" data-screen="hoje"><span class="ni">🏠</span>Hoje</button>
     <button data-screen="saltos"><span class="ni">📈</span>Saltos</button>
+    <button data-screen="peso"><span class="ni">⚖️</span>Peso</button>
     <button data-screen="ruido"><span class="ni">🎵</span>Ruído</button>
     <button data-screen="relatorio"><span class="ni">📋</span>Relatório</button>
   </nav>
 </div>
 
 <script>
+// ---------- FUNDO SURREAL: gera estrelas cintilantes aleatórias ----------
+(function gerarEstrelas(){
+  const container = document.getElementById('auroraBg');
+  const qtd = 26;
+  for(let i=0;i<qtd;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = (Math.random()*2.4 + 1).toFixed(1);
+    s.style.width = size+'px';
+    s.style.height = size+'px';
+    s.style.top = (Math.random()*100)+'%';
+    s.style.left = (Math.random()*100)+'%';
+    s.style.animationDuration = (Math.random()*3 + 2.5).toFixed(1)+'s';
+    s.style.animationDelay = (Math.random()*4).toFixed(1)+'s';
+    container.appendChild(s);
+  }
+})();
+
+// ---------- PERFIL DO BEBÊ (nome + data de nascimento + foto) ----------
+const PERFIL_PADRAO = { nome: 'Alice', nascimento: '2026-04-16', foto: null };
+
+function carregarPerfil(){
+  try{
+    const salvo = localStorage.getItem('sonobebe_perfil');
+    return salvo ? Object.assign({}, PERFIL_PADRAO, JSON.parse(salvo)) : PERFIL_PADRAO;
+  }catch(e){ return PERFIL_PADRAO; }
+}
+function salvarPerfil(perfil){
+  try{ localStorage.setItem('sonobebe_perfil', JSON.stringify(perfil)); }
+  catch(e){ alert('Não foi possível salvar a foto (arquivo muito grande). Tente uma imagem menor.'); }
+}
+
+// Redimensiona/comprime a imagem escolhida para caber com folga no localStorage
+function processarFoto(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const tamanho = 240; // px, recorte quadrado
+        const canvas = document.createElement('canvas');
+        canvas.width = tamanho; canvas.height = tamanho;
+        const ctx = canvas.getContext('2d');
+        const lado = Math.min(img.width, img.height);
+        const sx = (img.width - lado)/2, sy = (img.height - lado)/2;
+        ctx.drawImage(img, sx, sy, lado, lado, 0, 0, tamanho, tamanho);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+let fotoTemp = undefined; // undefined = não alterada nesta sessão do modal; null = remover; string = nova foto
+
+function aplicarFotoNoElemento(el, fotoUrl){
+  if(fotoUrl){
+    el.style.backgroundImage = `url(${fotoUrl})`;
+    el.textContent = '';
+  } else {
+    el.style.backgroundImage = '';
+    el.textContent = '👶';
+  }
+}
+
+document.getElementById('btnEscolherFoto').addEventListener('click', ()=> document.getElementById('inputFoto').click());
+document.getElementById('inputFoto').addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const dataUrl = await processarFoto(file);
+    fotoTemp = dataUrl;
+    aplicarFotoNoElemento(document.getElementById('photoPreview'), dataUrl);
+  }catch(err){
+    alert('Não consegui ler essa imagem. Tente outra foto.');
+  }
+});
+document.getElementById('btnRemoverFoto').addEventListener('click', ()=>{
+  fotoTemp = null;
+  aplicarFotoNoElemento(document.getElementById('photoPreview'), null);
+});
+
+function calcularIdade(dataNascimentoStr){
+  const nasc = new Date(dataNascimentoStr + 'T00:00:00');
+  const hoje = new Date();
+  if(isNaN(nasc.getTime()) || nasc > hoje) return null;
+
+  let meses = (hoje.getFullYear() - nasc.getFullYear())*12 + (hoje.getMonth() - nasc.getMonth());
+  const dataAposMeses = new Date(nasc);
+  dataAposMeses.setMonth(dataAposMeses.getMonth() + meses);
+  if(dataAposMeses > hoje){ meses--; dataAposMeses.setMonth(dataAposMeses.getMonth() - 1); }
+
+  const dias = Math.floor((hoje - dataAposMeses) / (1000*60*60*24));
+
+  return { meses, dias, totalDias: Math.floor((hoje - nasc)/(1000*60*60*24)) };
+}
+
+function formatarIdade(idade){
+  if(!idade) return 'Data de nascimento inválida';
+  const partes = [];
+  if(idade.meses > 0) partes.push(idade.meses + (idade.meses===1 ? ' mês' : ' meses'));
+  partes.push(idade.dias + (idade.dias===1 ? ' dia' : ' dias'));
+  if(partes.length === 1) return partes[0];
+  return partes.join(' e ');
+}
+
+function atualizarHeaderPerfil(){
+  const perfil = carregarPerfil();
+  document.getElementById('babyName').textContent = perfil.nome;
+  document.getElementById('babyAge').textContent = formatarIdade(calcularIdade(perfil.nascimento));
+  aplicarFotoNoElemento(document.getElementById('headerAvatar'), perfil.foto);
+}
+atualizarHeaderPerfil();
+
+const editModal = document.getElementById('editModal');
+document.getElementById('babyIdBtn').addEventListener('click', ()=>{
+  const perfil = carregarPerfil();
+  document.getElementById('inputNome').value = perfil.nome;
+  document.getElementById('inputNascimento').value = perfil.nascimento;
+  fotoTemp = undefined;
+  aplicarFotoNoElemento(document.getElementById('photoPreview'), perfil.foto);
+  editModal.style.display = 'flex';
+});
+document.getElementById('cancelProfile').addEventListener('click', ()=> editModal.style.display='none');
+document.getElementById('saveProfile').addEventListener('click', ()=>{
+  const nome = document.getElementById('inputNome').value.trim() || 'Bebê';
+  const nascimento = document.getElementById('inputNascimento').value;
+  if(!nascimento){ alert('Escolha a data de nascimento.'); return; }
+  const perfilAtual = carregarPerfil();
+  const foto = fotoTemp === undefined ? perfilAtual.foto : fotoTemp;
+  salvarPerfil({ nome, nascimento, foto });
+  atualizarHeaderPerfil();
+  editModal.style.display = 'none';
+});
+
 // ---------- NAVEGAÇÃO ----------
 document.querySelectorAll('nav.bottom button').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -282,12 +590,159 @@ document.getElementById('nightToggle').addEventListener('click', ()=>{
   html.setAttribute('data-mode', isNight ? 'day' : 'night');
 });
 
-// ---------- WAKE WINDOW RING (simulação) ----------
+// ---------- ESTADO PERSISTENTE (sobrevive a recarregamentos e troca de tela) ----------
+// Tudo aqui é salvo com HORÁRIO REAL (timestamp), não contador simples —
+// assim, mesmo se o navegador recarregar a aba, o app recalcula certinho
+// quanto tempo realmente se passou.
+const ESTADO_PADRAO = {
+  wwUltimoDespertar: Date.now() - (18*60*1000), // simula: acordou há 18min, pro demo já iniciar com algum progresso
+  sonecaAtiva: false,
+  sonecaInicio: null,
+  mamadaAtiva: false,
+  mamadaInicio: null,
+  mamadaLado: 'Ambos',
+  fraldaData: null,
+  fraldaXixi: 0,
+  fraldaCoco: 0,
+  lembretes: [] // [{id, nome, dose, alvo: timestamp}]
+};
+
+function carregarEstado(){
+  try{
+    const salvo = localStorage.getItem('sonobebe_estado');
+    return salvo ? Object.assign({}, ESTADO_PADRAO, JSON.parse(salvo)) : Object.assign({}, ESTADO_PADRAO);
+  }catch(e){ return Object.assign({}, ESTADO_PADRAO); }
+}
+function salvarEstado(){ try{ localStorage.setItem('sonobebe_estado', JSON.stringify(estado)); }catch(e){} }
+
+const estado = carregarEstado();
+
+// contador de fralda: zera automaticamente quando muda o dia
+const hojeStr = new Date().toISOString().slice(0,10);
+if(estado.fraldaData !== hojeStr){ estado.fraldaData = hojeStr; estado.fraldaXixi = 0; estado.fraldaCoco = 0; salvarEstado(); }
+document.getElementById('contXixi').textContent = estado.fraldaXixi;
+document.getElementById('contCoco').textContent = estado.fraldaCoco;
+
+// ---------- NOTIFICAÇÕES DO NAVEGADOR ----------
+function notificar(titulo, corpo){
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{ new Notification(titulo, { body: corpo, icon: '👶' }); }catch(e){}
+  }
+}
+function atualizarSinoVisual(){
+  const permitido = ('Notification' in window) && Notification.permission === 'granted';
+  document.getElementById('bellToggle').textContent = permitido ? '🔔' : '🔕';
+  document.getElementById('bellToggle').style.opacity = permitido ? '1' : '.55';
+}
+document.getElementById('bellToggle').addEventListener('click', ()=>{
+  if(!('Notification' in window)){ alert('Este navegador não suporta notificações. Mas o alerta na tela e a vibração continuam funcionando normalmente.'); return; }
+  if(Notification.permission === 'granted'){ alert('Notificações já estão ativadas! 🔔'); return; }
+  Notification.requestPermission().then(atualizarSinoVisual);
+});
+atualizarSinoVisual();
+
+// ---------- ALERTA DE MEDICAÇÃO: banner na tela + som de alarme + vibração + notificação ----------
+// (o banner fica visível na tela até você tocar em "Dado ✓" — não depende só
+// da notificação do navegador, que pode falhar silenciosamente em alguns celulares)
+const medBanner = document.getElementById('medBanner');
+let lembreteEmAlerta = null;
+let alarmeInterval = null;
+let alarmeCtx = null;
+
+// Toca um "bip-bip" de alarme usando Web Audio (não depende de nenhum arquivo de áudio)
+function tocarBipAlarme(){
+  try{
+    if(!alarmeCtx) alarmeCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const ctx = alarmeCtx;
+    if(ctx.state === 'suspended') ctx.resume();
+    [0, 0.28].forEach(offset=>{
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime+offset);
+      g.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime+offset+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+offset+0.22);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(ctx.currentTime+offset);
+      osc.stop(ctx.currentTime+offset+0.25);
+    });
+  }catch(e){}
+}
+
+function iniciarAlarmeSonoro(){
+  pararAlarmeSonoro();
+  tocarBipAlarme();
+  alarmeInterval = setInterval(tocarBipAlarme, 1500); // repete até confirmar, tipo despertador
+}
+function pararAlarmeSonoro(){
+  if(alarmeInterval){ clearInterval(alarmeInterval); alarmeInterval = null; }
+}
+
+function mostrarAlertaRemedio(lembrete){
+  lembreteEmAlerta = lembrete;
+  document.getElementById('medBannerTitulo').textContent = '💊 Hora do remédio: ' + lembrete.nome;
+  document.getElementById('medBannerTexto').textContent = lembrete.dose ? ('Dose: ' + lembrete.dose) : 'Confirme quando administrar.';
+  medBanner.classList.add('show');
+  notificar('💊 Hora do remédio', lembrete.nome + (lembrete.dose ? ' — ' + lembrete.dose : ''));
+  if('vibrate' in navigator){ navigator.vibrate([200,100,200,100,200,100,200]); }
+  iniciarAlarmeSonoro();
+}
+
+document.getElementById('medBannerOk').addEventListener('click', ()=>{
+  pararAlarmeSonoro();
+  if(lembreteEmAlerta){
+    estado.lembretes = estado.lembretes.filter(l => l.id !== lembreteEmAlerta.id);
+    salvarEstado();
+  }
+  medBanner.classList.remove('show');
+  lembreteEmAlerta = null;
+  verificarLembretes();
+  atualizarBadgeRemedio();
+});
+
+function atualizarBadgeRemedio(){
+  const sub = document.getElementById('remedioSub');
+  const pendentes = estado.lembretes.filter(l => l.alvo > Date.now());
+  if(pendentes.length === 0){
+    sub.textContent = 'Nome, dose e lembrete';
+    sub.style.color = '';
+    return;
+  }
+  const proximo = pendentes.sort((a,b)=>a.alvo-b.alvo)[0];
+  const faltamMin = Math.max(0, Math.round((proximo.alvo - Date.now())/60000));
+  const h = Math.floor(faltamMin/60), m = faltamMin%60;
+  sub.textContent = `⏰ ${proximo.nome} em ${h>0? h+'h ':''}${m}min`;
+  sub.style.color = 'var(--rosa)';
+}
+
+function verificarLembretes(){
+  if(medBanner.classList.contains('show')) return; // já tem um alerta ativo na tela
+  const agora = Date.now();
+  const vencido = estado.lembretes.find(l => l.alvo <= agora);
+  if(vencido) mostrarAlertaRemedio(vencido);
+}
+
+setInterval(()=>{ verificarLembretes(); atualizarBadgeRemedio(); }, 5000);
+atualizarBadgeRemedio();
+
+// Navegadores bloqueiam áudio automático até haver alguma interação do usuário —
+// este "destrava" o contexto de áudio no primeiro toque em qualquer lugar do app,
+// pra garantir que o bipe do alarme consiga tocar mais tarde.
+document.body.addEventListener('click', function destravarAudio(){
+  if(!alarmeCtx) alarmeCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(alarmeCtx.state === 'suspended') alarmeCtx.resume();
+}, { once:true });
+
+// ---------- ANEL: 2 modos — Janela de Despertar (acordado) e Cronômetro de Soneca (dormindo) ----------
 const RING_LEN = 603; // 2*PI*96
-let wwTotalSeconds = 105*60; // janela total prevista: 105 min
-let wwElapsed = 0;
+const WW_TOTAL_SEGUNDOS = 105*60; // janela total prevista: 105 min
+const SONECA_REFERENCIA = 90*60; // usado só para animar o preenchimento do anel durante a soneca
+let jaAvisouOvertired = false;
+
 const wwRing = document.getElementById('wwRing');
 const wwTime = document.getElementById('wwTime');
+const wwLabel = document.getElementById('wwLabel');
 const wwStatus = document.getElementById('wwStatus');
 const overtiredBanner = document.getElementById('overtiredBanner');
 
@@ -299,18 +754,35 @@ function formatCountdown(sec){
   return h+':'+m+':'+ss;
 }
 
-function tickWakeWindow(){
-  wwElapsed += 1;
-  const remaining = wwTotalSeconds - wwElapsed;
-  const pct = Math.min(wwElapsed / wwTotalSeconds, 1);
+function tickAnel(){
+  if(estado.sonecaAtiva){
+    // CRONÔMETRO DE SONECA: conta do zero pra cima, calculado a partir do horário real de início
+    const decorrido = Math.floor((Date.now() - estado.sonecaInicio)/1000);
+    const pct = Math.min(decorrido / SONECA_REFERENCIA, 1);
+    wwRing.setAttribute('stroke-dashoffset', RING_LEN * (1-pct));
+    wwRing.style.stroke = 'var(--lavanda)';
+    wwTime.textContent = formatCountdown(decorrido);
+    wwLabel.textContent = 'dormindo há';
+    wwStatus.className = 'ring-status status-fresh';
+    wwStatus.textContent = 'Dormindo 😴';
+    overtiredBanner.classList.remove('show');
+    return;
+  }
+
+  // JANELA DE DESPERTAR: contagem regressiva prevista, calculada a partir do último despertar real
+  const elapsed = Math.floor((Date.now() - estado.wwUltimoDespertar)/1000);
+  const remaining = WW_TOTAL_SEGUNDOS - elapsed;
+  const pct = Math.min(elapsed / WW_TOTAL_SEGUNDOS, 1);
   wwRing.setAttribute('stroke-dashoffset', RING_LEN * (1-pct));
   wwTime.textContent = formatCountdown(remaining);
+  wwLabel.textContent = 'até a próxima soneca ideal';
 
   if(pct < 0.7){
     wwRing.style.stroke = 'var(--ring-fresh)';
     wwStatus.className = 'ring-status status-fresh';
     wwStatus.textContent = 'Disposta 🙂';
     overtiredBanner.classList.remove('show');
+    jaAvisouOvertired = false;
   } else if(pct < 0.92){
     wwRing.style.stroke = 'var(--ring-mid)';
     wwStatus.className = 'ring-status status-mid';
@@ -321,10 +793,12 @@ function tickWakeWindow(){
     wwStatus.className = 'ring-status status-alert';
     wwStatus.textContent = 'Janela ideal — coloque para dormir';
     overtiredBanner.classList.add('show');
+    if(!jaAvisouOvertired){ notificar('😴 Hora de dormir!', 'O bebê está próximo da sobre-estimulação. Comece a rotina de soneca agora.'); jaAvisouOvertired = true; }
   }
-  if(remaining <= 0){ wwElapsed = 0; } // loop demo
+  if(remaining <= 0){ estado.wwUltimoDespertar = Date.now(); jaAvisouOvertired = false; salvarEstado(); } // loop demo
 }
-setInterval(tickWakeWindow, 1000);
+tickAnel(); // primeira renderização instantânea, sem esperar 1s
+setInterval(tickAnel, 1000);
 
 // ---------- QUICK LOG ----------
 const feed = [];
@@ -345,20 +819,221 @@ pushFeed('🍼','var(--pessego)','Amamentação','Peito esquerdo · 14 min');
 pushFeed('🧷','var(--sage)','Troca de fralda','Xixi');
 pushFeed('😴','var(--lavanda)','Soneca finalizada','Duração: 48 min');
 
-let sonecaAtiva = false;
+// ---------- SONECA: reflete o estado salvo assim que a página carrega ----------
+function refletirBotaoSoneca(){
+  const btn = document.getElementById('btnSoneca');
+  btn.classList.toggle('running', estado.sonecaAtiva);
+  document.getElementById('sonecaLabel').textContent = estado.sonecaAtiva ? 'Finalizar soneca' : 'Iniciar soneca';
+  document.getElementById('sonecaSub').textContent = estado.sonecaAtiva ? 'Em andamento…' : 'Toque para começar';
+}
+refletirBotaoSoneca();
+
 document.getElementById('btnSoneca').addEventListener('click', function(){
-  sonecaAtiva = !sonecaAtiva;
-  this.classList.toggle('running', sonecaAtiva);
-  document.getElementById('sonecaLabel').textContent = sonecaAtiva ? 'Finalizar soneca' : 'Iniciar soneca';
-  document.getElementById('sonecaSub').textContent = sonecaAtiva ? 'Em andamento…' : 'Toque para começar';
-  if(!sonecaAtiva){
-    pushFeed('😴','var(--lavanda)','Soneca finalizada','Registrada agora');
-    wwElapsed = 0; // reinicia a janela ao acordar
+  estado.sonecaAtiva = !estado.sonecaAtiva;
+  if(estado.sonecaAtiva){
+    estado.sonecaInicio = Date.now();
+  } else {
+    const min = Math.max(1, Math.round((Date.now()-estado.sonecaInicio)/60000));
+    pushFeed('😴','var(--lavanda)','Soneca finalizada', 'Duração: '+min+' min');
+    estado.wwUltimoDespertar = Date.now();
+    estado.sonecaInicio = null;
   }
+  salvarEstado();
+  refletirBotaoSoneca();
+  tickAnel();
 });
-document.getElementById('btnMama').addEventListener('click', ()=> pushFeed('🍼','var(--pessego)','Amamentação','Registrada agora'));
-document.getElementById('btnFralda').addEventListener('click', ()=> pushFeed('🧷','var(--sage)','Troca de fralda','Registrada agora'));
-document.getElementById('btnRemedio').addEventListener('click', ()=> pushFeed('💊','var(--rosa)','Medicação','Dose registrada'));
+
+// ---------- CRONÔMETRO DE MAMADA (estimativa de ml pelo tempo) ----------
+const TAXA_ML_POR_MIN = 25; // estimativa geral: transferência média de leite ao seio
+
+function formatMinSeg(sec){
+  const m = String(Math.floor(sec/60)).padStart(2,'0');
+  const s = String(sec%60).padStart(2,'0');
+  return m+':'+s;
+}
+function estimarMl(segundos){
+  const min = segundos/60;
+  const bruto = min * TAXA_ML_POR_MIN;
+  return Math.max(5, Math.round(bruto/5)*5); // arredonda pra múltiplos de 5ml
+}
+
+function refletirBotaoMamada(){
+  const btn = document.getElementById('btnMama');
+  btn.classList.toggle('running', estado.mamadaAtiva);
+  document.getElementById('mamaLabel').textContent = estado.mamadaAtiva ? 'Finalizar mamada' : 'Iniciar mamada';
+  document.getElementById('mamaSub').textContent = estado.mamadaAtiva ? 'Em andamento…' : 'Toque para começar';
+  document.getElementById('feedingBar').classList.toggle('show', estado.mamadaAtiva);
+  document.querySelectorAll('.lado-chip').forEach(c=> c.classList.toggle('active', c.dataset.lado === estado.mamadaLado));
+}
+refletirBotaoMamada();
+
+function tickMamada(){
+  if(!estado.mamadaAtiva) return;
+  const decorrido = Math.floor((Date.now() - estado.mamadaInicio)/1000);
+  document.getElementById('feedingTime').textContent = formatMinSeg(decorrido);
+}
+tickMamada();
+setInterval(tickMamada, 1000);
+
+document.querySelectorAll('.lado-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    document.querySelectorAll('.lado-chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    estado.mamadaLado = chip.dataset.lado;
+    salvarEstado();
+  });
+});
+
+function iniciarMamada(){
+  estado.mamadaAtiva = true;
+  estado.mamadaInicio = Date.now();
+  estado.mamadaLado = 'Ambos';
+  salvarEstado();
+  refletirBotaoMamada();
+}
+function finalizarMamada(){
+  const decorrido = Math.floor((Date.now() - estado.mamadaInicio)/1000);
+  estado.mamadaAtiva = false;
+  estado.mamadaInicio = null;
+  salvarEstado();
+  refletirBotaoMamada();
+
+  const min = Math.max(1, Math.round(decorrido/60));
+  const ml = estimarMl(decorrido);
+  pushFeed('🍼','var(--pessego)','Amamentação', `${estado.mamadaLado} · ${min} min · ~${ml}ml (estimativa)`);
+}
+document.getElementById('btnMama').addEventListener('click', ()=>{
+  estado.mamadaAtiva ? finalizarMamada() : iniciarMamada();
+});
+document.getElementById('stopFeeding').addEventListener('click', finalizarMamada);
+
+// ---------- TROCA DE FRALDA (com tipo e contador diário) ----------
+const fraldaModal = document.getElementById('fraldaModal');
+document.getElementById('btnFralda').addEventListener('click', ()=> fraldaModal.style.display = 'flex');
+document.querySelectorAll('.tipo-fralda-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const tipo = btn.dataset.tipo;
+    if(tipo === 'Xixi' || tipo === 'Xixi e Cocô') estado.fraldaXixi++;
+    if(tipo === 'Cocô' || tipo === 'Xixi e Cocô') estado.fraldaCoco++;
+    salvarEstado();
+    document.getElementById('contXixi').textContent = estado.fraldaXixi;
+    document.getElementById('contCoco').textContent = estado.fraldaCoco;
+    pushFeed('🧷','var(--sage)','Troca de fralda', tipo);
+    fraldaModal.style.display = 'none';
+  });
+});
+fraldaModal.addEventListener('click', (e)=>{ if(e.target === fraldaModal) fraldaModal.style.display='none'; });
+
+// ---------- MEDICAÇÃO (nome, dose e lembrete de próxima dose) ----------
+const remedioModal = document.getElementById('remedioModal');
+document.getElementById('btnRemedio').addEventListener('click', ()=>{
+  document.getElementById('inputRemedioNome').value = '';
+  document.getElementById('inputRemedioDose').value = '';
+  document.getElementById('inputRemedioLembrete').value = '0';
+  remedioModal.style.display = 'flex';
+});
+document.getElementById('cancelRemedio').addEventListener('click', ()=> remedioModal.style.display='none');
+remedioModal.addEventListener('click', (e)=>{ if(e.target === remedioModal) remedioModal.style.display='none'; });
+document.getElementById('saveRemedio').addEventListener('click', ()=>{
+  const nome = document.getElementById('inputRemedioNome').value.trim();
+  const dose = document.getElementById('inputRemedioDose').value.trim();
+  const horas = parseInt(document.getElementById('inputRemedioLembrete').value, 10);
+  if(!nome){ alert('Digite o nome do remédio.'); return; }
+
+  pushFeed('💊','var(--rosa)', nome, dose ? `Dose: ${dose}` : 'Dose registrada');
+
+  if(horas > 0){
+    const alvo = Date.now() + horas*60*60*1000;
+    estado.lembretes.push({ id: Date.now(), nome, dose, alvo });
+    salvarEstado();
+    atualizarBadgeRemedio();
+    const notifOk = ('Notification' in window) && Notification.permission === 'granted';
+    if(!notifOk){
+      alert('Lembrete salvo! Um alerta vai aparecer na tela do app no horário certo — pra também receber notificação do celular, ative o sino 🔔 no topo.');
+    }
+  } else {
+    salvarEstado();
+  }
+  remedioModal.style.display = 'none';
+});
+
+// ---------- PESO E CRESCIMENTO ----------
+const PESOS_PADRAO = [
+  { data: '2026-05-20', kg: 4.10 },
+  { data: '2026-06-20', kg: 5.20 },
+  { data: '2026-07-20', kg: 6.00 },
+  { data: '2026-08-20', kg: 6.55 },
+];
+
+function carregarPesos(){
+  try{
+    const salvo = localStorage.getItem('sonobebe_pesos');
+    const lista = salvo ? JSON.parse(salvo) : PESOS_PADRAO;
+    return lista.sort((a,b)=> new Date(a.data) - new Date(b.data));
+  }catch(e){ return PESOS_PADRAO; }
+}
+function salvarPesos(lista){
+  try{ localStorage.setItem('sonobebe_pesos', JSON.stringify(lista)); }catch(e){}
+}
+
+function renderPeso(){
+  const lista = carregarPesos();
+  if(lista.length === 0){
+    document.getElementById('pesoAtual').textContent = '—';
+    document.getElementById('pesoGanho').textContent = 'Nenhum registro ainda';
+    document.getElementById('pesoHistorico').innerHTML = '<p style="font-size:12.5px; color:var(--muted); margin:0;">Registre o primeiro peso para começar a acompanhar o crescimento.</p>';
+    return;
+  }
+
+  const ultimo = lista[lista.length-1];
+  document.getElementById('pesoAtual').textContent = ultimo.kg.toFixed(2) + ' kg';
+
+  const ganhoEl = document.getElementById('pesoGanho');
+  if(lista.length >= 2){
+    const anterior = lista[lista.length-2];
+    const diffG = Math.round((ultimo.kg - anterior.kg) * 1000);
+    const dias = Math.max(1, Math.round((new Date(ultimo.data) - new Date(anterior.data)) / (1000*60*60*24)));
+    const gPorDia = Math.round(diffG / dias);
+    ganhoEl.className = 'ring-status ' + (diffG >= 0 ? 'status-fresh' : 'status-alert');
+    ganhoEl.textContent = (diffG >= 0 ? '+' : '') + diffG + 'g desde o último · ~' + gPorDia + 'g/dia';
+  } else {
+    ganhoEl.className = 'ring-status status-fresh';
+    ganhoEl.textContent = 'Primeiro registro salvo';
+  }
+
+  const kgs = lista.map(p=>p.kg);
+  const min = Math.min(...kgs), max = Math.max(...kgs);
+  const range = Math.max(0.1, max - min);
+  const historico = document.getElementById('pesoHistorico');
+  historico.innerHTML = lista.slice().reverse().map(p=>{
+    const pct = 15 + ((p.kg - min) / range) * 85; // barra nunca fica "vazia" demais
+    const dataFmt = new Date(p.data+'T00:00:00').toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit', year:'2-digit'});
+    return `<div class="bar-row">
+      <div class="bar-label">${dataFmt}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(0)}%; background:var(--lavanda);"></div></div>
+      <div class="bar-val">${p.kg.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+}
+renderPeso();
+
+const pesoModal = document.getElementById('pesoModal');
+document.getElementById('btnNovoPeso').addEventListener('click', ()=>{
+  document.getElementById('inputPesoData').value = new Date().toISOString().slice(0,10);
+  document.getElementById('inputPesoKg').value = '';
+  pesoModal.style.display = 'flex';
+});
+document.getElementById('cancelPeso').addEventListener('click', ()=> pesoModal.style.display='none');
+document.getElementById('savePeso').addEventListener('click', ()=>{
+  const data = document.getElementById('inputPesoData').value;
+  const kg = parseFloat(document.getElementById('inputPesoKg').value);
+  if(!data || !kg || kg<=0){ alert('Preencha data e peso válidos.'); return; }
+  const lista = carregarPesos();
+  lista.push({ data, kg });
+  salvarPesos(lista);
+  renderPeso();
+  pesoModal.style.display = 'none';
+});
 
 // ---------- MÁQUINA DE RUÍDO BRANCO (Web Audio real) ----------
 let audioCtx=null, currentNodes=[], sleepTimeout=null, playStart=null, playInterval=null;
@@ -483,6 +1158,17 @@ function fadeOutAndStop(){
 
 // ---------- RELATÓRIO PDF (impressão como stand-in funcional) ----------
 document.getElementById('pdfBtn').addEventListener('click', ()=>{ window.print(); });
+</script>
+
+<!-- ===== PWA: registro do Service Worker (funciona offline depois da 1ª visita) ===== -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then((reg) => console.log('SW registrado:', reg.scope))
+        .catch((err) => console.warn('Falha ao registrar SW:', err));
+    });
+  }
 </script>
 </body>
 </html>
