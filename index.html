@@ -102,9 +102,23 @@
   .night-badge{ position:fixed; top:14px; left:50%; transform:translateX(-50%); background:#7A2E22; color:#F3C9BE; font-size:11.5px; padding:5px 12px; border-radius:20px; display:none; z-index:50; font-weight:600;}
   html[data-mode="night"] .night-badge{ display:block; }
 
+  /* ===== Toast de comemoração divertido ao registrar algo ===== */
+  .toast-fun{ position:fixed; left:50%; bottom:104px; transform:translateX(-50%) translateY(20px); background:var(--card); color:var(--ink); padding:12px 20px; border-radius:20px; box-shadow:var(--shadow); font-family:'Fredoka'; font-weight:600; font-size:14px; z-index:90; opacity:0; pointer-events:none; transition:.35s cubic-bezier(.34,1.56,.64,1); white-space:nowrap; }
+  .toast-fun.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .confete{ position:fixed; top:-20px; font-size:18px; z-index:89; pointer-events:none; animation: cair linear forwards; }
+  @keyframes cair{ to{ transform: translateY(110vh) rotate(360deg); opacity:0; } }
+  @keyframes popEmoji{ 0%{ transform:scale(0) translateY(0); opacity:1;} 60%{ transform:scale(1.3) translateY(-40px); opacity:1;} 100%{ transform:scale(1) translateY(-70px); opacity:0;} }
+  .quick-btn.pop-anim{ animation: btnPop .4s ease; }
+  @keyframes btnPop{ 0%{transform:scale(1);} 40%{transform:scale(.93);} 100%{transform:scale(1);} }
+
   /* LEAPS */
   .leap-card{ background:var(--card); border-radius:20px; padding:16px; box-shadow:var(--shadow); margin-bottom:12px; border-left:5px solid var(--lavanda); }
-  .leap-card.current{ border-left-color: var(--rosa); }
+  .leap-card.current{ border-left-color: var(--rosa); animation: leapGlow 2.4s ease-in-out infinite; }
+  @keyframes leapGlow{ 0%,100%{ box-shadow: var(--shadow); } 50%{ box-shadow: 0 8px 28px -6px rgba(239,168,184,.55); } }
+  .leap-card.past{ opacity:.55; padding:11px 16px; }
+  .leap-card.past h4{ font-size:13px; margin:2px 0; }
+  .leap-progress{ height:6px; background:var(--bg); border-radius:20px; overflow:hidden; margin:8px 0 10px;}
+  .leap-progress-fill{ height:100%; background:linear-gradient(90deg,var(--lavanda),var(--rosa)); border-radius:20px; }
   .leap-card .lw{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
   .leap-card h4{ font-family:'Fredoka'; font-size:15.5px; margin:4px 0 6px; }
   .leap-card p{ font-size:12.5px; color:var(--muted); margin:0 0 10px; line-height:1.5;}
@@ -189,6 +203,7 @@
   <div class="aurora-blob blob4"></div>
 </div>
 <div class="night-badge">🌙 Modo Madrugada — filtro de luz vermelha ativo</div>
+<div class="toast-fun" id="toastFun"></div>
 <div class="app">
 
   <header>
@@ -292,7 +307,7 @@
         </div>
       </div>
 
-      <div class="sec-title"><h3>Últimos eventos</h3><a href="#" onclick="return false;">ver tudo</a></div>
+      <div class="sec-title"><h3>Últimos eventos</h3><a href="#" id="verTudoLink">ver tudo</a></div>
       <div id="feedList"></div>
     </section>
 
@@ -360,27 +375,24 @@
       </div>
     </div>
 
+    <!-- MODAL: histórico completo, com horário de cada evento -->
+    <div id="historicoModal" style="display:none; position:fixed; inset:0; background:rgba(58,51,82,.45); z-index:60; align-items:flex-end; justify-content:center;">
+      <div style="background:var(--card); width:100%; max-width:430px; height:82vh; border-radius:24px 24px 0 0; display:flex; flex-direction:column;">
+        <div style="padding:18px 20px 12px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--bg); flex-shrink:0;">
+          <h3>📖 Histórico completo</h3>
+          <button id="fecharHistorico" style="background:var(--bg); border:none; width:34px; height:34px; border-radius:50%; font-size:15px; cursor:pointer;">✕</button>
+        </div>
+        <div id="historicoLista" style="flex:1; overflow-y:auto; padding:14px 20px calc(20px + env(safe-area-inset-bottom));"></div>
+      </div>
+    </div>
+
     <!-- ===================== SALTOS ===================== -->
     <section class="screen" id="screen-saltos">
-      <div class="sec-title" style="margin-top:14px;"><h3>Saltos de Desenvolvimento</h3></div>
-      <div class="leap-card current">
-        <div class="lw">Semana 17 · em andamento</div>
-        <h4>🧩 Salto do Mundo dos Padrões</h4>
-        <p>Alice está começando a perceber relações e sequências. Fase de maior irritabilidade e apego — comum nesta janela.</p>
-        <div class="leap-tags"><span>Choro mais frequente</span><span>Sono mais leve</span><span>Quer colo</span></div>
-      </div>
-      <div class="leap-card">
-        <div class="lw">Semana 26 · em 9 semanas</div>
-        <h4>🔗 Salto das Relações</h4>
-        <p>Início da percepção de distância entre objetos e pessoas. Prepare-se para mais ansiedade de separação.</p>
-        <div class="leap-tags"><span>Atividade recomendada: esconde-esconde suave</span></div>
-      </div>
-      <div class="leap-card">
-        <div class="lw">4 meses · regressão típica</div>
-        <h4>⚠️ Regressão de Sono Detectada</h4>
-        <p>Sua média de sono caiu 22% nos últimos 5 dias comparado à semana anterior — compatível com a regressão dos 4 meses (maturação dos ciclos de sono).</p>
-      </div>
+      <div class="sec-title" style="margin-top:14px;"><h3>🧠 Saltos de Desenvolvimento</h3></div>
+      <p style="font-size:12px; color:var(--muted); margin:-4px 0 4px;">Calculado com base na idade real da bebê — baseado no modelo clássico "Wonder Weeks"</p>
+      <div id="leapsContainer"></div>
     </section>
+
 
     <!-- ===================== RUÍDO BRANCO ===================== -->
     <section class="screen" id="screen-ruido">
@@ -551,6 +563,7 @@ function atualizarHeaderPerfil(){
   document.getElementById('babyName').textContent = perfil.nome;
   document.getElementById('babyAge').textContent = formatarIdade(calcularIdade(perfil.nascimento));
   aplicarFotoNoElemento(document.getElementById('headerAvatar'), perfil.foto);
+  renderLeaps();
 }
 atualizarHeaderPerfil();
 
@@ -575,7 +588,80 @@ document.getElementById('saveProfile').addEventListener('click', ()=>{
   editModal.style.display = 'none';
 });
 
-// ---------- NAVEGAÇÃO ----------
+// ---------- SALTOS DE DESENVOLVIMENTO: calculados pela idade real (modelo Wonder Weeks) ----------
+const TABELA_SALTOS = [
+  { semana: 5,  emoji:'🌈', nome:'Mundo das Sensações',        desc:'Percepção sensorial dá um salto: luzes, sons e texturas ficam mais nítidos pro bebê.', tags:['Mais chorosa','Quer colo o tempo todo'] },
+  { semana: 8,  emoji:'🧩', nome:'Mundo dos Padrões',           desc:'Começa a perceber relações simples entre coisas — como seu rosto e sua voz.', tags:['Sono mais leve','Mais agitação à noite'] },
+  { semana: 12, emoji:'🌀', nome:'Mundo das Transições Suaves', desc:'Percebe mudanças graduais — movimentos e sons que vão ficando mais fortes ou fracos.', tags:['Mais atenta a estímulos'] },
+  { semana: 19, emoji:'📅', nome:'Mundo dos Eventos',           desc:'Passa a entender sequências curtas de ações, tipo "isso leva àquilo".', tags:['Frustração aumenta','Quer repetir brincadeiras'] },
+  { semana: 26, emoji:'🔗', nome:'Mundo das Relações',          desc:'Entende distância entre objetos e pessoas — comum surgir ansiedade de separação.', tags:['Atividade: esconde-esconde suave'] },
+  { semana: 37, emoji:'🗂️', nome:'Mundo das Categorias',        desc:'Começa a agrupar coisas por semelhança — de brinquedos a comportamentos.', tags:['Mais teimosia','Testa reações'] },
+  { semana: 46, emoji:'🧵', nome:'Mundo das Sequências',        desc:'Entende passo a passo de tarefas simples, como montar uma torre de blocos.', tags:['Mais independência','Birras mais frequentes'] },
+  { semana: 55, emoji:'📋', nome:'Mundo dos Programas',         desc:'Passa a entender "como fazer" as coisas, não só "o que" fazer.', tags:['Quer fazer sozinha'] },
+  { semana: 64, emoji:'🧭', nome:'Mundo dos Princípios',        desc:'Começa a entender regras e porquês — a fase dos "por quês" está próxima.', tags:['Mais questionadora'] },
+  { semana: 75, emoji:'🏛️', nome:'Mundo dos Sistemas',          desc:'Entende sistemas maiores — como seu papel dentro da família e da rotina.', tags:['Mais consciência social'] },
+];
+// regressões de sono clássicas (em meses) — fenômeno relacionado, mas não é a mesma coisa que os saltos acima
+const REGRESSOES_MESES = [4, 8, 12, 18];
+
+function renderLeaps(){
+  const perfil = carregarPerfil();
+  const idade = calcularIdade(perfil.nascimento);
+  const container = document.getElementById('leapsContainer');
+  if(!idade){ container.innerHTML = '<p style="font-size:12.5px; color:var(--muted);">Defina a data de nascimento no topo do app pra calcular os saltos.</p>'; return; }
+
+  const semanaAtual = idade.totalDias / 7;
+  let html = '';
+
+  TABELA_SALTOS.forEach(salto=>{
+    const inicioJanela = salto.semana - 1.5; // irritabilidade costuma começar ~1,5 semana antes
+    const fimJanela = salto.semana + 0.5;
+    const emAndamento = semanaAtual >= inicioJanela && semanaAtual <= fimJanela;
+    const jaPassou = semanaAtual > fimJanela;
+    const faltamSemanas = Math.round(salto.semana - semanaAtual);
+
+    if(jaPassou){
+      html += `<div class="leap-card past">
+        <div class="lw">✅ Semana ${salto.semana} · concluído</div>
+        <h4>${salto.emoji} ${salto.nome}</h4>
+      </div>`;
+      return;
+    }
+
+    let statusTxt, pct;
+    if(emAndamento){
+      statusTxt = 'em andamento agora';
+      pct = Math.min(100, Math.max(5, ((semanaAtual - inicioJanela)/(fimJanela-inicioJanela))*100));
+    } else {
+      statusTxt = faltamSemanas <= 1 ? 'começa em breve' : `em ${faltamSemanas} semanas`;
+      pct = Math.max(0, 100 - faltamSemanas*6);
+    }
+
+    html += `<div class="leap-card ${emAndamento?'current':''}">
+      <div class="lw">Semana ${salto.semana} · ${statusTxt}</div>
+      <h4>${salto.emoji} ${salto.nome}</h4>
+      <div class="leap-progress"><div class="leap-progress-fill" style="width:${pct.toFixed(0)}%;"></div></div>
+      <p>${salto.desc}</p>
+      <div class="leap-tags">${salto.tags.map(t=>`<span>${t}</span>`).join('')}</div>
+    </div>`;
+  });
+
+  // regressão de sono mais próxima (se estiver dentro de uma janela de ±3 semanas)
+  const idadeMeses = idade.totalDias/30.44;
+  const regressaoProxima = REGRESSOES_MESES.find(m => Math.abs(idadeMeses - m) <= 0.7);
+  if(regressaoProxima){
+    html += `<div class="leap-card current" style="border-left-color:var(--pessego);">
+      <div class="lw">⚠️ Regressão de sono típica</div>
+      <h4>😮‍💨 Regressão dos ${regressaoProxima} meses</h4>
+      <p>Nessa fase é comum o sono ficar mais leve e as noites mais desafiadoras — geralmente melhora em 2 a 4 semanas, é uma fase de maturação normal do cérebro.</p>
+    </div>`;
+  }
+
+  container.innerHTML = html;
+}
+renderLeaps();
+
+
 document.querySelectorAll('nav.bottom button').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
@@ -818,11 +904,51 @@ function salvarFeed(){
 
 let feed = carregarFeed();
 
+// efeitinho de "pop" nos botões de registro — reforça a sensação de toque satisfatório
+document.querySelectorAll('.quick-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    btn.classList.remove('pop-anim');
+    void btn.offsetWidth; // força reflow pra poder repetir a animação em cliques seguidos
+    btn.classList.add('pop-anim');
+  });
+});
+
+// mensagens divertidas por tipo de evento — deixa o registro mais gostoso de usar
+const MENSAGENS_FUN = {
+  sono: ['Zzz completo! 😴✨', 'Sonequinha no ponto! 🌙', 'Descanso registrado, arrasou! 💜'],
+  mamada: ['Mamou tudinho! 🍼🎉', 'Nham nham anotado! 😋', 'Barriguinha feliz! 🍼💕'],
+  fralda: ['Trocada e brilhando! 🧷✨', 'Bumbum sequinho! 🌟', 'Mais uma pra história! 🧷'],
+  remedio: ['Remedinho tomado! 💊✅', 'Cuidado registrado! 💗'],
+  default: ['Anotado! ✨', 'Boa! Registro salvo. 🎉']
+};
+function mostrarComemoração(tipo, iconeCentral){
+  const lista = MENSAGENS_FUN[tipo] || MENSAGENS_FUN.default;
+  const msg = lista[Math.floor(Math.random()*lista.length)];
+  const toast = document.getElementById('toastFun');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=> toast.classList.remove('show'), 1600);
+
+  // confetezinhos caindo, cores pastel do app
+  const cores = ['🎉','✨','💜','🌸','⭐'];
+  for(let i=0;i<7;i++){
+    const c = document.createElement('div');
+    c.className = 'confete';
+    c.textContent = cores[Math.floor(Math.random()*cores.length)];
+    c.style.left = (45 + Math.random()*10) + 'vw';
+    c.style.animationDuration = (1.1 + Math.random()*0.6) + 's';
+    c.style.fontSize = (14 + Math.random()*10) + 'px';
+    document.body.appendChild(c);
+    setTimeout(()=> c.remove(), 2000);
+  }
+}
+
 function pushFeed(icon, bg, title, sub, meta={}){
   feed.unshift({ icon, bg, title, sub, horario: new Date().toISOString(), meta });
   salvarFeed();
   renderFeed();
   atualizarRelatorio();
+  if(!meta?.seed) mostrarComemoração(meta?.tipo);
 }
 function renderFeed(){
   const list = document.getElementById('feedList');
@@ -909,6 +1035,46 @@ function atualizarRelatorio(){
 }
 atualizarRelatorio();
 
+// ---------- HISTÓRICO COMPLETO: todo evento, com horário exato, agrupado por dia ----------
+const historicoModal = document.getElementById('historicoModal');
+function abrirHistoricoCompleto(){
+  const porDia = {};
+  feed.filter(f=>!f.meta?.seed).forEach(f=>{
+    const dia = f.horario.slice(0,10);
+    if(!porDia[dia]) porDia[dia] = [];
+    porDia[dia].push(f);
+  });
+  const dias = Object.keys(porDia).sort().reverse();
+  const lista = document.getElementById('historicoLista');
+
+  if(dias.length === 0){
+    lista.innerHTML = '<p style="font-size:13px; color:var(--muted); text-align:center; margin-top:30px;">Nenhum registro ainda. Comece tocando nos botões da tela "Hoje" 🍼😴🧷💊</p>';
+  } else {
+    lista.innerHTML = dias.map(dia=>{
+      const dataFmt = new Date(dia+'T00:00:00').toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'2-digit'});
+      const eventos = porDia[dia]; // já vem do mais novo pro mais antigo, pois feed é unshift
+      const itensHtml = eventos.map(f=>{
+        const d = new Date(f.horario);
+        const hora = d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+        return `<div class="feed-item" style="margin-bottom:8px;">
+          <div class="fi" style="background:${f.bg}">${f.icon}</div>
+          <div class="ft"><b>${f.title}</b><span>${f.sub}</span></div>
+          <div class="fw">${hora}</div>
+        </div>`;
+      }).join('');
+      return `<div style="margin-bottom:18px;">
+        <div style="font-family:'Fredoka'; font-size:13.5px; text-transform:capitalize; color:var(--muted); margin-bottom:8px; padding-left:2px;">${dataFmt} · ${eventos.length} evento${eventos.length>1?'s':''}</div>
+        ${itensHtml}
+      </div>`;
+    }).join('');
+  }
+  historicoModal.style.display = 'flex';
+}
+document.getElementById('verTudoLink').addEventListener('click', (e)=>{ e.preventDefault(); abrirHistoricoCompleto(); });
+document.getElementById('fecharHistorico').addEventListener('click', ()=> historicoModal.style.display='none');
+historicoModal.addEventListener('click', (e)=>{ if(e.target === historicoModal) historicoModal.style.display='none'; });
+
+
 
 // ---------- SONECA: reflete o estado salvo assim que a página carrega ----------
 function refletirBotaoSoneca(){
@@ -925,7 +1091,9 @@ document.getElementById('btnSoneca').addEventListener('click', function(){
     estado.sonecaInicio = Date.now();
   } else {
     const min = Math.max(1, Math.round((Date.now()-estado.sonecaInicio)/60000));
-    pushFeed('😴','var(--lavanda)','Soneca finalizada', 'Duração: '+min+' min', {tipo:'sono', minutos:min});
+    const inicioFmt = new Date(estado.sonecaInicio).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+    const fimFmt = new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+    pushFeed('😴','var(--lavanda)','Soneca finalizada', `${inicioFmt} → ${fimFmt} · ${min} min`, {tipo:'sono', minutos:min, inicio:estado.sonecaInicio});
     estado.wwUltimoDespertar = Date.now();
     estado.sonecaInicio = null;
   }
@@ -984,6 +1152,9 @@ function iniciarMamada(){
 }
 function finalizarMamada(){
   const decorrido = Math.floor((Date.now() - estado.mamadaInicio)/1000);
+  const inicioFmt = new Date(estado.mamadaInicio).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  const fimFmt = new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  const inicioMs = estado.mamadaInicio;
   estado.mamadaAtiva = false;
   estado.mamadaInicio = null;
   salvarEstado();
@@ -991,7 +1162,7 @@ function finalizarMamada(){
 
   const min = Math.max(1, Math.round(decorrido/60));
   const ml = estimarMl(decorrido);
-  pushFeed('🍼','var(--pessego)','Amamentação', `${estado.mamadaLado} · ${min} min · ~${ml}ml (estimativa)`, {tipo:'mamada', minutos:min, ml:ml});
+  pushFeed('🍼','var(--pessego)','Amamentação', `${estado.mamadaLado} · ${inicioFmt} → ${fimFmt} · ~${ml}ml (estimativa)`, {tipo:'mamada', minutos:min, ml:ml, inicio:inicioMs});
 }
 document.getElementById('btnMama').addEventListener('click', ()=>{
   estado.mamadaAtiva ? finalizarMamada() : iniciarMamada();
