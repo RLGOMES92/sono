@@ -389,7 +389,9 @@
     <!-- ===================== SALTOS ===================== -->
     <section class="screen" id="screen-saltos">
       <div class="sec-title" style="margin-top:14px;"><h3>🧠 Saltos de Desenvolvimento</h3></div>
-      <p style="font-size:12px; color:var(--muted); margin:-4px 0 4px;">Calculado com base na idade real da bebê — baseado no modelo clássico "Wonder Weeks"</p>
+      <p style="font-size:12px; color:var(--muted); margin:-4px 0 12px;">Calculado com base na idade real da bebê — baseado no modelo clássico "Wonder Weeks"</p>
+      <div id="leapHero"></div>
+      <div class="sec-title"><h3>Linha do tempo completa</h3></div>
       <div id="leapsContainer"></div>
     </section>
 
@@ -558,6 +560,153 @@ function formatarIdade(idade){
   return partes.join(' e ');
 }
 
+// ---------- SALTOS DE DESENVOLVIMENTO: calculados pela idade real (modelo Wonder Weeks) ----------
+const TABELA_SALTOS = [
+  { semana: 5,  emoji:'🌈', nome:'Mundo das Sensações',        desc:'Percepção sensorial dá um salto: luzes, sons e texturas ficam mais nítidos pro bebê.', tags:['Mais chorosa','Quer colo o tempo todo'], atividades:['Diminua estímulos visuais fortes por alguns dias','Ofereça contato pele a pele','Fale baixinho e devagar perto dela'] },
+  { semana: 8,  emoji:'🧩', nome:'Mundo dos Padrões',           desc:'Começa a perceber relações simples entre coisas — como seu rosto e sua voz.', tags:['Sono mais leve','Mais agitação à noite'], atividades:['Repita a mesma música ao dormir todos os dias','Mantenha uma rotina previsível de soneca','Brinque de imitar caretas simples'] },
+  { semana: 12, emoji:'🌀', nome:'Mundo das Transições Suaves', desc:'Percebe mudanças graduais — movimentos e sons que vão ficando mais fortes ou fracos.', tags:['Mais atenta a estímulos'], atividades:['Balance ela suavemente, variando a velocidade','Cante mudando o volume da voz','Mostre objetos se aproximando e afastando'] },
+  { semana: 19, emoji:'📅', nome:'Mundo dos Eventos',           desc:'Passa a entender sequências curtas de ações, tipo "isso leva àquilo".', tags:['Frustração aumenta','Quer repetir brincadeiras'], atividades:['Brinque de causa-e-efeito (apertar e fazer som)','Narre o passo a passo da troca de fralda','Repita a mesma brincadeira várias vezes'] },
+  { semana: 26, emoji:'🔗', nome:'Mundo das Relações',          desc:'Entende distância entre objetos e pessoas — comum surgir ansiedade de separação.', tags:['Ansiedade de separação'], atividades:['Brinque de esconde-esconde suave (cobrir o rosto com as mãos)','Avise antes de sair da sala, mesmo que ela não entenda as palavras','Volte sempre com carinho ao reaparecer'] },
+  { semana: 37, emoji:'🗂️', nome:'Mundo das Categorias',        desc:'Começa a agrupar coisas por semelhança — de brinquedos a comportamentos.', tags:['Mais teimosia','Testa reações'], atividades:['Separe brinquedos por cor ou tipo durante a brincadeira','Nomeie categorias simples ("isso é comida", "isso é bicho")','Mantenha limites com calma e consistência'] },
+  { semana: 46, emoji:'🧵', nome:'Mundo das Sequências',        desc:'Entende passo a passo de tarefas simples, como montar uma torre de blocos.', tags:['Mais independência','Birras mais frequentes'], atividades:['Deixe ela tentar tarefas simples sozinha (empilhar blocos)','Quebre pedidos em passos pequenos','Elogie a tentativa, não só o resultado'] },
+  { semana: 55, emoji:'📋', nome:'Mundo dos Programas',         desc:'Passa a entender "como fazer" as coisas, não só "o que" fazer.', tags:['Quer fazer sozinha'], atividades:['Deixe ela "ajudar" em tarefas simples do dia a dia','Demonstre uma ação e peça pra ela repetir','Tenha paciência com a lentidão da tentativa'] },
+  { semana: 64, emoji:'🧭', nome:'Mundo dos Princípios',        desc:'Começa a entender regras e porquês — a fase dos "por quês" está próxima.', tags:['Mais questionadora'], atividades:['Explique o "porquê" das regras de forma simples','Seja consistente com os limites estabelecidos','Valide a frustração antes de redirecionar'] },
+  { semana: 75, emoji:'🏛️', nome:'Mundo dos Sistemas',          desc:'Entende sistemas maiores — como seu papel dentro da família e da rotina.', tags:['Mais consciência social'], atividades:['Envolva ela em pequenas decisões do dia a dia','Fale sobre sentimentos dos outros de forma simples','Mantenha rotinas familiares visíveis e previsíveis'] },
+];
+// regressões de sono clássicas (em meses) — fenômeno relacionado, mas não é a mesma coisa que os saltos acima
+const REGRESSOES_MESES = [4, 8, 12, 18];
+
+function carregarSaltosNotados(){
+  try{ return JSON.parse(localStorage.getItem('sonobebe_saltos_notados')||'[]'); }catch(e){ return []; }
+}
+function marcarSaltoNotado(semana){
+  const notados = carregarSaltosNotados();
+  if(!notados.includes(semana)){
+    notados.push(semana);
+    localStorage.setItem('sonobebe_saltos_notados', JSON.stringify(notados));
+  }
+}
+
+function statusDoSalto(salto, semanaAtual){
+  const inicioJanela = salto.semana - 1.5; // irritabilidade costuma começar ~1,5 semana antes
+  const fimJanela = salto.semana + 0.5;
+  const emAndamento = semanaAtual >= inicioJanela && semanaAtual <= fimJanela;
+  const jaPassou = semanaAtual > fimJanela;
+  const faltamSemanas = Math.round(salto.semana - semanaAtual);
+  const pct = emAndamento
+    ? Math.min(100, Math.max(5, ((semanaAtual - inicioJanela)/(fimJanela-inicioJanela))*100))
+    : Math.max(0, 100 - faltamSemanas*6);
+  return { emAndamento, jaPassou, faltamSemanas, pct };
+}
+
+function renderLeapHero(salto, status, notados){
+  const hero = document.getElementById('leapHero');
+  if(!salto){ hero.innerHTML = ''; return; }
+  const jaNotado = notados.includes(salto.semana);
+  const tituloStatus = status.emAndamento ? '💫 Acontecendo agora' : `⏳ Começa em ${status.faltamSemanas} semana${status.faltamSemanas===1?'':'s'}`;
+
+  hero.innerHTML = `
+    <div class="leap-card current" style="padding:20px;">
+      <div class="lw">${tituloStatus}</div>
+      <h4 style="font-size:19px;">${salto.emoji} ${salto.nome}</h4>
+      <div class="leap-progress" style="height:8px;"><div class="leap-progress-fill" style="width:${status.pct.toFixed(0)}%;"></div></div>
+      <p style="font-size:13px;">${salto.desc}</p>
+      <div class="leap-tags" style="margin-bottom:12px;">${salto.tags.map(t=>`<span>${t}</span>`).join('')}</div>
+      <div style="background:var(--bg); border-radius:14px; padding:12px 14px; margin-bottom:12px;">
+        <div style="font-family:'Fredoka'; font-size:12.5px; margin-bottom:6px;">💡 O que fazer essa semana:</div>
+        ${salto.atividades.map(a=>`<div style="font-size:12px; color:var(--muted); margin-bottom:4px;">• ${a}</div>`).join('')}
+      </div>
+      <button id="btnNoteiSalto" data-semana="${salto.semana}" ${jaNotado?'disabled':''} style="width:100%; background:${jaNotado?'var(--bg)':'linear-gradient(135deg,var(--lavanda),var(--rosa))'}; border:none; padding:12px; border-radius:14px; font-family:'Fredoka'; font-weight:600; font-size:13.5px; color:var(--ink); cursor:${jaNotado?'default':'pointer'};">
+        ${jaNotado ? '✅ Você já notou esses sinais' : '👀 Notei esses sinais na Olivia!'}
+      </button>
+    </div>`;
+
+  if(!jaNotado){
+    document.getElementById('btnNoteiSalto').addEventListener('click', function(){
+      marcarSaltoNotado(salto.semana);
+      pushFeed('🧠','var(--lavanda)', 'Salto notado', `${salto.emoji} ${salto.nome}`, {tipo:'salto', semana:salto.semana});
+      renderLeaps();
+    });
+  }
+}
+
+function renderLeaps(){
+  const perfil = carregarPerfil();
+  const idade = calcularIdade(perfil.nascimento);
+  const container = document.getElementById('leapsContainer');
+  const hero = document.getElementById('leapHero');
+  if(!idade){
+    hero.innerHTML = '';
+    container.innerHTML = '<p style="font-size:12.5px; color:var(--muted);">Defina a data de nascimento no topo do app pra calcular os saltos.</p>';
+    return;
+  }
+
+  const semanaAtual = idade.totalDias / 7;
+  const notados = carregarSaltosNotados();
+
+  // salto em destaque: o que estiver em andamento, ou senão o próximo que vem por aí
+  const emAndamentoAgora = TABELA_SALTOS.find(s => statusDoSalto(s, semanaAtual).emAndamento);
+  const proximoSalto = TABELA_SALTOS.find(s => statusDoSalto(s, semanaAtual).faltamSemanas >= 0 && !statusDoSalto(s, semanaAtual).jaPassou);
+  const saltoDestaque = emAndamentoAgora || proximoSalto;
+  renderLeapHero(saltoDestaque, saltoDestaque ? statusDoSalto(saltoDestaque, semanaAtual) : null, notados);
+
+  let html = '';
+  TABELA_SALTOS.forEach(salto=>{
+    const status = statusDoSalto(salto, semanaAtual);
+    const ehDestaque = saltoDestaque && salto.semana === saltoDestaque.semana;
+
+    if(status.jaPassou){
+      const notado = notados.includes(salto.semana);
+      html += `<div class="leap-card past">
+        <div class="lw">✅ Semana ${salto.semana} · concluído ${notado?'· 👀 você notou':''}</div>
+        <h4>${salto.emoji} ${salto.nome}</h4>
+      </div>`;
+      return;
+    }
+
+    const statusTxt = status.emAndamento ? 'em andamento agora' : (status.faltamSemanas <= 1 ? 'começa em breve' : `em ${status.faltamSemanas} semanas`);
+    html += `<div class="leap-card leap-toggle ${status.emAndamento?'current':''}" data-expandido="${ehDestaque?'true':'false'}" style="cursor:pointer;">
+      <div class="lw">Semana ${salto.semana} · ${statusTxt} ${ehDestaque?'· ⭐ em destaque acima':''}</div>
+      <h4>${salto.emoji} ${salto.nome}</h4>
+      <div class="leap-progress"><div class="leap-progress-fill" style="width:${status.pct.toFixed(0)}%;"></div></div>
+      <p>${salto.desc}</p>
+      <div class="leap-tags">${salto.tags.map(t=>`<span>${t}</span>`).join('')}</div>
+      <div class="leap-detalhe" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--bg);">
+        <div style="font-family:'Fredoka'; font-size:12px; margin-bottom:6px;">💡 Como ajudar:</div>
+        ${salto.atividades.map(a=>`<div style="font-size:11.5px; color:var(--muted); margin-bottom:4px;">• ${a}</div>`).join('')}
+      </div>
+      <div style="text-align:center; font-size:11px; color:var(--muted); margin-top:8px;">toque pra ver dicas ▾</div>
+    </div>`;
+  });
+
+  // regressão de sono mais próxima (se estiver dentro de uma janela de ±3 semanas)
+  const idadeMeses = idade.totalDias/30.44;
+  const regressaoProxima = REGRESSOES_MESES.find(m => Math.abs(idadeMeses - m) <= 0.7);
+  if(regressaoProxima){
+    html += `<div class="leap-card current" style="border-left-color:var(--pessego);">
+      <div class="lw">⚠️ Regressão de sono típica</div>
+      <h4>😮‍💨 Regressão dos ${regressaoProxima} meses</h4>
+      <p>Nessa fase é comum o sono ficar mais leve e as noites mais desafiadoras — geralmente melhora em 2 a 4 semanas, é uma fase de maturação normal do cérebro.</p>
+    </div>`;
+  }
+
+  container.innerHTML = html;
+
+  // torna cada card da lista expansível ao toque, revelando as dicas
+  container.querySelectorAll('.leap-toggle').forEach(card=>{
+    const detalhe = card.querySelector('.leap-detalhe');
+    const dica = card.querySelector('div[style*="toque pra ver"]');
+    if(card.dataset.expandido === 'true' && detalhe){ detalhe.style.display='block'; if(dica) dica.textContent='▴ recolher dicas'; }
+    card.addEventListener('click', ()=>{
+      if(!detalhe) return;
+      const aberto = detalhe.style.display === 'block';
+      detalhe.style.display = aberto ? 'none' : 'block';
+      if(dica) dica.textContent = aberto ? 'toque pra ver dicas ▾' : '▴ recolher dicas';
+    });
+  });
+}
+renderLeaps();
+
 function atualizarHeaderPerfil(){
   const perfil = carregarPerfil();
   document.getElementById('babyName').textContent = perfil.nome;
@@ -588,78 +737,6 @@ document.getElementById('saveProfile').addEventListener('click', ()=>{
   editModal.style.display = 'none';
 });
 
-// ---------- SALTOS DE DESENVOLVIMENTO: calculados pela idade real (modelo Wonder Weeks) ----------
-const TABELA_SALTOS = [
-  { semana: 5,  emoji:'🌈', nome:'Mundo das Sensações',        desc:'Percepção sensorial dá um salto: luzes, sons e texturas ficam mais nítidos pro bebê.', tags:['Mais chorosa','Quer colo o tempo todo'] },
-  { semana: 8,  emoji:'🧩', nome:'Mundo dos Padrões',           desc:'Começa a perceber relações simples entre coisas — como seu rosto e sua voz.', tags:['Sono mais leve','Mais agitação à noite'] },
-  { semana: 12, emoji:'🌀', nome:'Mundo das Transições Suaves', desc:'Percebe mudanças graduais — movimentos e sons que vão ficando mais fortes ou fracos.', tags:['Mais atenta a estímulos'] },
-  { semana: 19, emoji:'📅', nome:'Mundo dos Eventos',           desc:'Passa a entender sequências curtas de ações, tipo "isso leva àquilo".', tags:['Frustração aumenta','Quer repetir brincadeiras'] },
-  { semana: 26, emoji:'🔗', nome:'Mundo das Relações',          desc:'Entende distância entre objetos e pessoas — comum surgir ansiedade de separação.', tags:['Atividade: esconde-esconde suave'] },
-  { semana: 37, emoji:'🗂️', nome:'Mundo das Categorias',        desc:'Começa a agrupar coisas por semelhança — de brinquedos a comportamentos.', tags:['Mais teimosia','Testa reações'] },
-  { semana: 46, emoji:'🧵', nome:'Mundo das Sequências',        desc:'Entende passo a passo de tarefas simples, como montar uma torre de blocos.', tags:['Mais independência','Birras mais frequentes'] },
-  { semana: 55, emoji:'📋', nome:'Mundo dos Programas',         desc:'Passa a entender "como fazer" as coisas, não só "o que" fazer.', tags:['Quer fazer sozinha'] },
-  { semana: 64, emoji:'🧭', nome:'Mundo dos Princípios',        desc:'Começa a entender regras e porquês — a fase dos "por quês" está próxima.', tags:['Mais questionadora'] },
-  { semana: 75, emoji:'🏛️', nome:'Mundo dos Sistemas',          desc:'Entende sistemas maiores — como seu papel dentro da família e da rotina.', tags:['Mais consciência social'] },
-];
-// regressões de sono clássicas (em meses) — fenômeno relacionado, mas não é a mesma coisa que os saltos acima
-const REGRESSOES_MESES = [4, 8, 12, 18];
-
-function renderLeaps(){
-  const perfil = carregarPerfil();
-  const idade = calcularIdade(perfil.nascimento);
-  const container = document.getElementById('leapsContainer');
-  if(!idade){ container.innerHTML = '<p style="font-size:12.5px; color:var(--muted);">Defina a data de nascimento no topo do app pra calcular os saltos.</p>'; return; }
-
-  const semanaAtual = idade.totalDias / 7;
-  let html = '';
-
-  TABELA_SALTOS.forEach(salto=>{
-    const inicioJanela = salto.semana - 1.5; // irritabilidade costuma começar ~1,5 semana antes
-    const fimJanela = salto.semana + 0.5;
-    const emAndamento = semanaAtual >= inicioJanela && semanaAtual <= fimJanela;
-    const jaPassou = semanaAtual > fimJanela;
-    const faltamSemanas = Math.round(salto.semana - semanaAtual);
-
-    if(jaPassou){
-      html += `<div class="leap-card past">
-        <div class="lw">✅ Semana ${salto.semana} · concluído</div>
-        <h4>${salto.emoji} ${salto.nome}</h4>
-      </div>`;
-      return;
-    }
-
-    let statusTxt, pct;
-    if(emAndamento){
-      statusTxt = 'em andamento agora';
-      pct = Math.min(100, Math.max(5, ((semanaAtual - inicioJanela)/(fimJanela-inicioJanela))*100));
-    } else {
-      statusTxt = faltamSemanas <= 1 ? 'começa em breve' : `em ${faltamSemanas} semanas`;
-      pct = Math.max(0, 100 - faltamSemanas*6);
-    }
-
-    html += `<div class="leap-card ${emAndamento?'current':''}">
-      <div class="lw">Semana ${salto.semana} · ${statusTxt}</div>
-      <h4>${salto.emoji} ${salto.nome}</h4>
-      <div class="leap-progress"><div class="leap-progress-fill" style="width:${pct.toFixed(0)}%;"></div></div>
-      <p>${salto.desc}</p>
-      <div class="leap-tags">${salto.tags.map(t=>`<span>${t}</span>`).join('')}</div>
-    </div>`;
-  });
-
-  // regressão de sono mais próxima (se estiver dentro de uma janela de ±3 semanas)
-  const idadeMeses = idade.totalDias/30.44;
-  const regressaoProxima = REGRESSOES_MESES.find(m => Math.abs(idadeMeses - m) <= 0.7);
-  if(regressaoProxima){
-    html += `<div class="leap-card current" style="border-left-color:var(--pessego);">
-      <div class="lw">⚠️ Regressão de sono típica</div>
-      <h4>😮‍💨 Regressão dos ${regressaoProxima} meses</h4>
-      <p>Nessa fase é comum o sono ficar mais leve e as noites mais desafiadoras — geralmente melhora em 2 a 4 semanas, é uma fase de maturação normal do cérebro.</p>
-    </div>`;
-  }
-
-  container.innerHTML = html;
-}
-renderLeaps();
 
 
 document.querySelectorAll('nav.bottom button').forEach(btn=>{
@@ -818,8 +895,10 @@ atualizarBadgeRemedio();
 // este "destrava" o contexto de áudio no primeiro toque em qualquer lugar do app,
 // pra garantir que o bipe do alarme consiga tocar mais tarde.
 document.body.addEventListener('click', function destravarAudio(){
-  if(!alarmeCtx) alarmeCtx = new (window.AudioContext||window.webkitAudioContext)();
-  if(alarmeCtx.state === 'suspended') alarmeCtx.resume();
+  try{
+    if(!alarmeCtx) alarmeCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(alarmeCtx.state === 'suspended') alarmeCtx.resume();
+  }catch(e){ /* navegador sem suporte a áudio — o resto do app continua funcionando normalmente */ }
 }, { once:true });
 
 // ---------- ANEL: 2 modos — Janela de Despertar (acordado) e Cronômetro de Soneca (dormindo) ----------
@@ -919,6 +998,7 @@ const MENSAGENS_FUN = {
   mamada: ['Mamou tudinho! 🍼🎉', 'Nham nham anotado! 😋', 'Barriguinha feliz! 🍼💕'],
   fralda: ['Trocada e brilhando! 🧷✨', 'Bumbum sequinho! 🌟', 'Mais uma pra história! 🧷'],
   remedio: ['Remedinho tomado! 💊✅', 'Cuidado registrado! 💗'],
+  salto: ['Olho de mãe não erra! 🧠✨', 'Crescimento notado! 🌱💜', 'Boa observação! 👀🎉'],
   default: ['Anotado! ✨', 'Boa! Registro salvo. 🎉']
 };
 function mostrarComemoração(tipo, iconeCentral){
