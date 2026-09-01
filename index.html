@@ -235,7 +235,9 @@
       <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Nome</label>
       <input id="inputNome" type="text" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:14px; background:var(--bg); color:var(--ink);">
       <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Data de nascimento</label>
-      <input id="inputNascimento" type="date" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:18px; background:var(--bg); color:var(--ink);">
+      <input id="inputNascimento" type="date" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:14px; background:var(--bg); color:var(--ink);">
+      <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Peso ao nascer (kg) — opcional</label>
+      <input id="inputPesoNascimento" type="number" step="0.01" min="0" inputmode="decimal" placeholder="ex: 3.20" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:18px; background:var(--bg); color:var(--ink);">
       <button id="saveProfile" style="width:100%; background:linear-gradient(135deg,var(--lavanda),var(--rosa)); border:none; padding:14px; border-radius:16px; font-family:'Fredoka'; font-weight:600; font-size:14.5px; color:var(--ink); cursor:pointer;">Salvar</button>
       <button id="cancelProfile" style="width:100%; background:none; border:none; padding:12px; font-size:13px; color:var(--muted); cursor:pointer;">Cancelar</button>
     </div>
@@ -313,17 +315,41 @@
 
     <!-- ===================== PESO ===================== -->
     <section class="screen" id="screen-peso">
-      <div class="sec-title" style="margin-top:14px;"><h3>Peso e Crescimento</h3></div>
+      <div class="sec-title" style="margin-top:14px;"><h3>⚖️ Peso e Crescimento</h3></div>
+      <p style="font-size:12px; color:var(--muted); margin:-4px 0 12px;">Acompanhamento desde o nascimento</p>
 
-      <div class="report-card" style="text-align:center;">
-        <div style="font-size:12px; color:var(--muted);">Peso atual</div>
-        <div style="font-family:'Fredoka'; font-size:38px; font-weight:600; margin:2px 0;" id="pesoAtual">—</div>
-        <div class="ring-status status-fresh" id="pesoGanho" style="display:inline-block;">—</div>
+      <!-- CARD PRINCIPAL: peso atual + estatísticas em grade -->
+      <div class="report-card" style="padding:20px;">
+        <div style="text-align:center; margin-bottom:16px;">
+          <div style="font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.03em; text-transform:uppercase;">Peso atual</div>
+          <div style="font-family:'Fredoka'; font-size:42px; font-weight:600; margin:2px 0; color:var(--ink);" id="pesoAtual">—</div>
+          <div class="ring-status status-fresh" id="pesoGanho" style="display:inline-block;">—</div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; padding-top:14px; border-top:1px solid var(--bg);">
+          <div style="text-align:center;">
+            <div style="font-size:10.5px; color:var(--muted); margin-bottom:2px;">Ao nascer</div>
+            <div style="font-family:'Fredoka'; font-size:15px;" id="pesoNascimentoVal">—</div>
+          </div>
+          <div style="text-align:center; border-left:1px solid var(--bg); border-right:1px solid var(--bg);">
+            <div style="font-size:10.5px; color:var(--muted); margin-bottom:2px;">Ganho total</div>
+            <div style="font-family:'Fredoka'; font-size:15px;" id="pesoGanhoTotal">—</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:10.5px; color:var(--muted); margin-bottom:2px;">Média/semana</div>
+            <div style="font-family:'Fredoka'; font-size:15px;" id="pesoMediaSemana">—</div>
+          </div>
+        </div>
       </div>
 
-      <button class="pdf-btn" id="btnNovoPeso" style="margin-top:14px;">⚖️ Registrar novo peso</button>
+      <!-- GRÁFICO DE CRESCIMENTO -->
+      <div class="sec-title"><h3>Curva de crescimento</h3></div>
+      <div class="report-card" id="pesoGraficoCard" style="padding:16px 12px 8px;">
+        <div id="pesoGrafico"></div>
+      </div>
 
-      <div class="sec-title"><h3>Histórico</h3></div>
+      <button class="pdf-btn" id="btnNovoPeso" style="margin-top:16px;">⚖️ Registrar novo peso</button>
+
+      <div class="sec-title"><h3>Histórico completo</h3></div>
       <div class="report-card" id="pesoHistorico"></div>
     </section>
 
@@ -334,7 +360,7 @@
         <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Data</label>
         <input id="inputPesoData" type="date" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:14px; background:var(--bg); color:var(--ink);">
         <label style="font-size:12.5px; color:var(--muted); display:block; margin-bottom:6px;">Peso (kg)</label>
-        <input id="inputPesoKg" type="number" step="0.01" min="0" placeholder="ex: 5.40" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:18px; background:var(--bg); color:var(--ink);">
+        <input id="inputPesoKg" type="number" step="0.01" min="0" inputmode="decimal" placeholder="ex: 5.40" style="width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--lavanda); font-family:'Inter'; font-size:14px; margin-bottom:18px; background:var(--bg); color:var(--ink);">
         <button id="savePeso" style="width:100%; background:linear-gradient(135deg,var(--lavanda),var(--rosa)); border:none; padding:14px; border-radius:16px; font-family:'Fredoka'; font-weight:600; font-size:14.5px; color:var(--ink); cursor:pointer;">Salvar</button>
         <button id="cancelPeso" style="width:100%; background:none; border:none; padding:12px; font-size:13px; color:var(--muted); cursor:pointer;">Cancelar</button>
       </div>
@@ -470,7 +496,7 @@
 })();
 
 // ---------- PERFIL DO BEBÊ (nome + data de nascimento + foto) ----------
-const PERFIL_PADRAO = { nome: 'Alice', nascimento: '2026-04-16', foto: null };
+const PERFIL_PADRAO = { nome: 'Alice', nascimento: '2026-04-16', foto: null, pesoNascimento: null };
 
 function carregarPerfil(){
   try{
@@ -721,6 +747,7 @@ document.getElementById('babyIdBtn').addEventListener('click', ()=>{
   const perfil = carregarPerfil();
   document.getElementById('inputNome').value = perfil.nome;
   document.getElementById('inputNascimento').value = perfil.nascimento;
+  document.getElementById('inputPesoNascimento').value = perfil.pesoNascimento || '';
   fotoTemp = undefined;
   aplicarFotoNoElemento(document.getElementById('photoPreview'), perfil.foto);
   editModal.style.display = 'flex';
@@ -730,10 +757,21 @@ document.getElementById('saveProfile').addEventListener('click', ()=>{
   const nome = document.getElementById('inputNome').value.trim() || 'Bebê';
   const nascimento = document.getElementById('inputNascimento').value;
   if(!nascimento){ alert('Escolha a data de nascimento.'); return; }
+  const pesoNascStr = document.getElementById('inputPesoNascimento').value;
+  const pesoNascimento = pesoNascStr ? parseFloat(pesoNascStr) : null;
   const perfilAtual = carregarPerfil();
   const foto = fotoTemp === undefined ? perfilAtual.foto : fotoTemp;
-  salvarPerfil({ nome, nascimento, foto });
+  salvarPerfil({ nome, nascimento, foto, pesoNascimento });
+
+  // sincroniza o peso ao nascer como o primeiro ponto da curva de crescimento
+  if(pesoNascimento && pesoNascimento > 0){
+    const pesos = carregarPesos().filter(p => p.data !== nascimento);
+    pesos.push({ data: nascimento, kg: pesoNascimento, nascimento: true });
+    salvarPesos(pesos);
+  }
+
   atualizarHeaderPerfil();
+  if(typeof renderPeso === 'function') renderPeso();
   editModal.style.display = 'none';
 });
 
@@ -1300,34 +1338,92 @@ document.getElementById('saveRemedio').addEventListener('click', ()=>{
 });
 
 // ---------- PESO E CRESCIMENTO ----------
-const PESOS_PADRAO = [
-  { data: '2026-05-20', kg: 4.10 },
-  { data: '2026-06-20', kg: 5.20 },
-  { data: '2026-07-20', kg: 6.00 },
-  { data: '2026-08-20', kg: 6.55 },
-];
-
 function carregarPesos(){
   try{
     const salvo = localStorage.getItem('sonobebe_pesos');
-    const lista = salvo ? JSON.parse(salvo) : PESOS_PADRAO;
+    const lista = salvo ? JSON.parse(salvo) : [];
     return lista.sort((a,b)=> new Date(a.data) - new Date(b.data));
-  }catch(e){ return PESOS_PADRAO; }
+  }catch(e){ return []; }
 }
 function salvarPesos(lista){
   try{ localStorage.setItem('sonobebe_pesos', JSON.stringify(lista)); }catch(e){}
 }
 
+// Gráfico de crescimento em SVG — eixo X respeita o tempo real entre as datas,
+// eixo Y com escala automática, ponto de nascimento marcado com uma estrelinha.
+function gerarGraficoPeso(lista){
+  if(lista.length < 2){
+    return '<p style="font-size:12.5px; color:var(--muted); text-align:center; padding:24px 8px;">Registre pelo menos 2 pesos (ou cadastre o peso de nascimento no perfil) pra ver a curva de crescimento aqui. 📈</p>';
+  }
+
+  const W = 320, H = 168, padL = 36, padR = 14, padT = 16, padB = 30;
+  const datasMs = lista.map(p=> new Date(p.data+'T00:00:00').getTime());
+  const kgs = lista.map(p=>p.kg);
+  const minData = Math.min(...datasMs), maxData = Math.max(...datasMs);
+  const minKg = Math.min(...kgs), maxKg = Math.max(...kgs);
+  const rangeData = Math.max(1, maxData-minData);
+  const rangeKg = Math.max(0.4, maxKg-minKg);
+  const kgBase = minKg - rangeKg*0.18, kgTopo = maxKg + rangeKg*0.18;
+
+  const escX = t => padL + ((t-minData)/rangeData) * (W-padL-padR);
+  const escY = k => padT + (1 - (k-kgBase)/(kgTopo-kgBase)) * (H-padT-padB);
+
+  const pontos = lista.map(p=>({
+    x: escX(new Date(p.data+'T00:00:00').getTime()),
+    y: escY(p.kg),
+    kg: p.kg, nascimento: !!p.nascimento, data: p.data
+  }));
+
+  const linha = pontos.map((p,i)=> (i===0?'M':'L') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+  const area = linha + ` L ${pontos[pontos.length-1].x.toFixed(1)} ${(H-padB).toFixed(1)} L ${pontos[0].x.toFixed(1)} ${(H-padB).toFixed(1)} Z`;
+
+  // mostra rótulo de kg em todos os pontos se poucos, senão só nos extremos e no destaque
+  const mostrarTodos = pontos.length <= 6;
+  const marcadores = pontos.map((p,i)=>{
+    const destaque = i===0 || i===pontos.length-1;
+    const raio = p.nascimento ? 5 : (destaque ? 4.5 : 3.5);
+    const cor = p.nascimento ? 'var(--rosa)' : 'var(--lavanda)';
+    let rotulo = '';
+    if(mostrarTodos || destaque){
+      rotulo = `<text x="${p.x.toFixed(1)}" y="${(p.y-10).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)" font-family="Fredoka">${p.kg.toFixed(2)}</text>`;
+    }
+    const iconeNascimento = p.nascimento ? `<text x="${p.x.toFixed(1)}" y="${(H-padB+18).toFixed(1)}" text-anchor="middle" font-size="10">👶</text>` : '';
+    return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${raio}" fill="${cor}" stroke="var(--card)" stroke-width="2"/>${rotulo}${iconeNascimento}`;
+  }).join('');
+
+  const dataIni = new Date(lista[0].data+'T00:00:00').toLocaleDateString('pt-BR', {day:'2-digit',month:'2-digit'});
+  const dataFim = new Date(lista[lista.length-1].data+'T00:00:00').toLocaleDateString('pt-BR', {day:'2-digit',month:'2-digit'});
+
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">
+    <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="var(--bg)" stroke-width="2"/>
+    <text x="${padL}" y="${H-8}" font-size="9.5" fill="var(--muted)" font-family="Inter">${dataIni}</text>
+    <text x="${W-padR}" y="${H-8}" font-size="9.5" fill="var(--muted)" font-family="Inter" text-anchor="end">${dataFim}</text>
+    <text x="${padL-6}" y="${padT+4}" font-size="9" fill="var(--muted)" text-anchor="end">${kgTopo.toFixed(1)}</text>
+    <text x="${padL-6}" y="${H-padB}" font-size="9" fill="var(--muted)" text-anchor="end">${kgBase.toFixed(1)}</text>
+    <path d="${area}" fill="var(--lavanda)" opacity="0.14"/>
+    <path d="${linha}" fill="none" stroke="var(--lavanda)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${marcadores}
+  </svg>`;
+}
+
 function renderPeso(){
+  const perfil = carregarPerfil();
   const lista = carregarPesos();
+
+  document.getElementById('pesoNascimentoVal').textContent = perfil.pesoNascimento ? perfil.pesoNascimento.toFixed(2)+'kg' : '—';
+
   if(lista.length === 0){
     document.getElementById('pesoAtual').textContent = '—';
     document.getElementById('pesoGanho').textContent = 'Nenhum registro ainda';
-    document.getElementById('pesoHistorico').innerHTML = '<p style="font-size:12.5px; color:var(--muted); margin:0;">Registre o primeiro peso para começar a acompanhar o crescimento.</p>';
+    document.getElementById('pesoGanhoTotal').textContent = '—';
+    document.getElementById('pesoMediaSemana').textContent = '—';
+    document.getElementById('pesoGrafico').innerHTML = gerarGraficoPeso(lista);
+    document.getElementById('pesoHistorico').innerHTML = '<p style="font-size:12.5px; color:var(--muted); margin:0;">Cadastre o peso de nascimento no perfil da bebê (tocando no nome dela no topo) ou registre o primeiro peso aqui pra começar a curva de crescimento.</p>';
     return;
   }
 
   const ultimo = lista[lista.length-1];
+  const primeiro = lista[0];
   document.getElementById('pesoAtual').textContent = ultimo.kg.toFixed(2) + ' kg';
 
   const ganhoEl = document.getElementById('pesoGanho');
@@ -1343,17 +1439,35 @@ function renderPeso(){
     ganhoEl.textContent = 'Primeiro registro salvo';
   }
 
-  const kgs = lista.map(p=>p.kg);
-  const min = Math.min(...kgs), max = Math.max(...kgs);
-  const range = Math.max(0.1, max - min);
+  // estatísticas gerais desde o primeiro registro (idealmente o nascimento)
+  const diasTotais = Math.max(1, Math.round((new Date(ultimo.data) - new Date(primeiro.data)) / (1000*60*60*24)));
+  const ganhoTotalG = Math.round((ultimo.kg - primeiro.kg) * 1000);
+  const mediaSemanaG = Math.round((ganhoTotalG / diasTotais) * 7);
+  document.getElementById('pesoGanhoTotal').textContent = (ganhoTotalG>=0?'+':'') + ganhoTotalG + 'g';
+  document.getElementById('pesoMediaSemana').textContent = (mediaSemanaG>=0?'+':'') + mediaSemanaG + 'g';
+
+  document.getElementById('pesoGrafico').innerHTML = gerarGraficoPeso(lista);
+
   const historico = document.getElementById('pesoHistorico');
-  historico.innerHTML = lista.slice().reverse().map(p=>{
-    const pct = 15 + ((p.kg - min) / range) * 85; // barra nunca fica "vazia" demais
+  historico.innerHTML = lista.slice().reverse().map((p,idx,arr)=>{
     const dataFmt = new Date(p.data+'T00:00:00').toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit', year:'2-digit'});
-    return `<div class="bar-row">
-      <div class="bar-label">${dataFmt}</div>
-      <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(0)}%; background:var(--lavanda);"></div></div>
-      <div class="bar-val">${p.kg.toFixed(2)}</div>
+    const proximoNaLista = arr[idx+1]; // o registro anterior no tempo (lista está invertida)
+    let deltaTxt = '';
+    if(proximoNaLista){
+      const deltaG = Math.round((p.kg - proximoNaLista.kg)*1000);
+      deltaTxt = `<span style="font-size:10.5px; color:${deltaG>=0?'var(--sage)':'var(--rosa)'}; margin-left:8px;">${deltaG>=0?'+':''}${deltaG}g</span>`;
+    }
+    return `<div style="display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:1px solid var(--bg);">
+      <div style="display:flex; align-items:center; gap:8px;">
+        ${p.nascimento ? '<span style="font-size:15px;">👶</span>' : '<span style="width:15px; display:inline-block;"></span>'}
+        <div>
+          <div style="font-size:13px; font-weight:600;">${dataFmt} ${p.nascimento?'<span style=\"color:var(--muted); font-weight:400; font-size:11px;\">· nascimento</span>':''}</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center;">
+        <span style="font-family:'Fredoka'; font-size:14px;">${p.kg.toFixed(2)} kg</span>
+        ${deltaTxt}
+      </div>
     </div>`;
   }).join('');
 }
@@ -1370,7 +1484,7 @@ document.getElementById('savePeso').addEventListener('click', ()=>{
   const data = document.getElementById('inputPesoData').value;
   const kg = parseFloat(document.getElementById('inputPesoKg').value);
   if(!data || !kg || kg<=0){ alert('Preencha data e peso válidos.'); return; }
-  const lista = carregarPesos();
+  const lista = carregarPesos().filter(p=>p.data!==data); // evita duplicar a mesma data
   lista.push({ data, kg });
   salvarPesos(lista);
   renderPeso();
