@@ -1,30 +1,46 @@
-# Registro de Sono
+# Registro de Sono — PWA de Acompanhamento
 
-Aplicação web/PWA para registrar informações da rotina de um bebê e consolidar os dados em uma interface de acompanhamento.
+Aplicação web/PWA para organizar registros da rotina de um bebê em uma interface de acompanhamento.
 
-## Recursos identificados
+## 🎯 Problema
+
+Rotinas com muitos registros podem ficar espalhadas entre anotações e aplicativos diferentes, dificultando a consulta histórica e a organização das informações.
+
+## 💡 Solução
+
+Uma experiência digital centralizada para registrar eventos e consultar históricos de forma simples, com suporte a PWA e armazenamento local.
+
+## ✨ Funcionalidades
+
 - Perfil do bebê
-- Registro de peso e histórico
+- Histórico de peso
 - Registro de alimentação
 - Registro de fraldas
 - Registro de medicamentos
 - Histórico de eventos
-- Acompanhamento de saltos de desenvolvimento
+- Acompanhamento de desenvolvimento
 - Máquina de sons
-- Relatório dos últimos dias
-- Exportação de relatório em PDF
+- Relatórios
+- Exportação em PDF
 - Armazenamento local
 - Suporte PWA
 
-## Tecnologias
+## 🧩 Tecnologias
+
 - HTML
 - CSS
 - JavaScript
 - PWA
 - Local Storage
 
-## Observação
-O projeto é uma ferramenta de registro e organização de informações. Não substitui orientação ou avaliação profissional de saúde.
+## 💼 Aplicações comerciais
 
-## Autor
-Rodrigo Gomes
+A arquitetura demonstra possibilidades para aplicações de acompanhamento, registros, dashboards pessoais e ferramentas PWA com funcionamento local.
+
+## ⚠️ Observação
+
+O projeto é uma ferramenta de registro e organização de informações e não substitui orientação ou avaliação profissional de saúde.
+
+## 👨‍💻 Autor
+
+Rodrigo Gomes — Desenvolvedor Full Stack & Especialista em Agentes de IA
